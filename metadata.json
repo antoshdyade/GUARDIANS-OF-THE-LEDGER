@@ -1,0 +1,6 @@
+{
+  "name": "Guardians of the Ledger",
+  "description": "A beginner-friendly textbook and research compendium on blockchain foundations and AI-driven anomalous transaction detection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
