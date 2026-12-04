@@ -1,7 +1,7 @@
 export const APPENDIX_B_PYTHON_CODE = `# ==============================================================================
 # APPENDIX B: BEGINNER'S STEP-BY-STEP PYTHON WALKTHROUGH
 # Guardians of the Ledger (First Edition, 2026)
-# Authors: Antosh Madappa Dyade1*, Maheshwari Antosh Dyade2, Mr. Krishan Antosh Dyade3
+# Authors: Mr. Antosh Madappa Dyade1*, Mrs. Maheshwari Antosh Dyade2, Mr. Krishan Antosh Dyade3
 # 1*,2 Assistant Professor, SVERI's College of Engineering, Pandharpur | 3 Student, Karnataka Public School, Aurad(B)
 #
 # GOAL: Detect anomalous blockchain transactions (such as peel chains, mixer hops,

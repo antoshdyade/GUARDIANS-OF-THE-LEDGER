@@ -50,6 +50,9 @@
     margin: 0 !important;
     padding: 0 !important;
   }
+  article p, article li {
+    text-align: justify !important;
+  }
   .print-break {
     page-break-before: always;
   }

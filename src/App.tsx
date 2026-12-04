@@ -28,7 +28,9 @@ import {
   downloadTextFile,
   triggerBlobDownload,
 } from './utils/manuscriptBuilder';
-import { generateCompleteBookDocx } from './utils/docxExporter';
+import { generateCompleteBookDocx, type DocxExportMode } from './utils/docxExporter';
+import { generatePublishingGuideDocx } from './utils/publishingGuideDocxExporter';
+import { generateCompleteBookEpub } from './utils/epubExporter';
 import InteractiveLedgerLab from './components/InteractiveLedgerLab';
 import MarkdownDiagramBlock from './components/MarkdownDiagramBlock';
 import GraphicFigureCard from './components/GraphicFigureCard';
@@ -44,7 +46,10 @@ type PlatformFilter = 'All' | ResearchPaperRow['platform'];
 export default function App() {
   const [activeView, setActiveView] = useState<ViewSection>('front-matter');
   const [activeChapterNum, setActiveChapterNum] = useState<number>(1);
-  const [exportingDocx, setExportingDocx] = useState(false);
+  const [exportingDocxMode, setExportingDocxMode] = useState<DocxExportMode | null>(null);
+  const exportingDocx = exportingDocxMode !== null;
+  const [exportingEpub, setExportingEpub] = useState(false);
+  const [exportingGuide, setExportingGuide] = useState(false);
   const [coverError, setCoverError] = useState(false);
 
   const [copiedMd, setCopiedMd] = useState(false);
@@ -101,14 +106,42 @@ export default function App() {
     });
   }, [glossarySearch, glossaryLetter]);
 
-  const handleExportDocx = async () => {
+  const handleExportDocx = async (mode: DocxExportMode = 'paperback') => {
     if (exportingDocx) return;
-    setExportingDocx(true);
+    setExportingDocxMode(mode);
     try {
-      const blob = await generateCompleteBookDocx();
-      triggerBlobDownload('Guardians_of_the_Ledger_Complete_2026.docx', blob);
+      const blob = await generateCompleteBookDocx(mode);
+      const filename =
+        mode === 'hardcover'
+          ? 'Guardians_of_the_Ledger_KDP_Hardcover_2026.docx'
+          : mode === 'ebook'
+            ? 'Guardians_of_the_Ledger_eBook_2026.docx'
+            : 'Guardians_of_the_Ledger_KDP_Paperback_2026.docx';
+      triggerBlobDownload(filename, blob);
     } finally {
-      setExportingDocx(false);
+      setExportingDocxMode(null);
+    }
+  };
+
+  const handleExportEpub = async () => {
+    if (exportingEpub) return;
+    setExportingEpub(true);
+    try {
+      const blob = await generateCompleteBookEpub();
+      triggerBlobDownload('Guardians_of_the_Ledger_Complete_2026.epub', blob);
+    } finally {
+      setExportingEpub(false);
+    }
+  };
+
+  const handleExportGuideDocx = async () => {
+    if (exportingGuide) return;
+    setExportingGuide(true);
+    try {
+      const blob = await generatePublishingGuideDocx();
+      triggerBlobDownload('Publishing_and_Upload_Guide_2026.docx', blob);
+    } finally {
+      setExportingGuide(false);
     }
   };
 
@@ -180,7 +213,7 @@ export default function App() {
                 ['appendix-a', 'Papers'],
                 ['code-section', 'Code Section'],
                 ['glossary', 'Glossary'],
-                ['publishing', 'Publish ($0)'],
+                ['publishing', 'Publish Guide'],
               ] as [ViewSection, string][]
             ).map(([key, label]) => (
               <button
@@ -202,7 +235,7 @@ export default function App() {
           <div className="shrink-0">
             <button
               type="button"
-              onClick={handleExportDocx}
+              onClick={() => handleExportDocx('paperback')}
               disabled={exportingDocx}
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-lapis text-white rounded hover:bg-lapis-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
@@ -221,7 +254,7 @@ export default function App() {
               ['appendix-a', 'Papers'],
               ['code-section', 'Code Section'],
               ['glossary', 'Glossary'],
-              ['publishing', 'Publish ($0)'],
+              ['publishing', 'Publish Guide'],
             ] as [ViewSection, string][]
           ).map(([key, label]) => (
             <button
@@ -245,9 +278,9 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted font-sans">
             <span>{BOOK_META.edition}</span>
             <span aria-hidden="true">·</span>
-            <span>300+ Page 6" × 9" KDP Edition · Graphics &amp; Word Equation Editor (OMML)</span>
+            <span>300+ Page 6" × 9" Textbook Edition · Graphics &amp; Word Equation Editor (OMML)</span>
             <span aria-hidden="true">·</span>
-            <span>Antosh Madappa Dyade¹*, Maheshwari Antosh Dyade², Mr. Krishan Antosh Dyade³</span>
+            <span>Mr. Antosh Madappa Dyade¹*, Mrs. Maheshwari Antosh Dyade², Mr. Krishan Antosh Dyade³</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -308,11 +341,27 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={handleExportDocx}
+                  onClick={() => handleExportDocx('paperback')}
                   disabled={exportingDocx}
                   className="w-full px-4 py-2 text-xs font-medium bg-limestone border border-parchment text-ink rounded hover:bg-parchment/60 transition-colors whitespace-nowrap"
                 >
-                  {exportingDocx ? 'Generating .docx…' : 'Download Full Book (.docx)'}
+                  {exportingDocxMode === 'paperback' ? 'Building Paperback…' : 'KDP Paperback (.docx)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportDocx('hardcover')}
+                  disabled={exportingDocx}
+                  className="w-full px-4 py-2 text-xs font-medium bg-limestone border border-parchment text-ink rounded hover:bg-parchment/60 transition-colors whitespace-nowrap"
+                >
+                  {exportingDocxMode === 'hardcover' ? 'Building Hardcover…' : 'KDP Hardcover (.docx)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportEpub}
+                  disabled={exportingEpub}
+                  className="w-full px-4 py-2 text-xs font-medium bg-paper border border-parchment text-ink rounded hover:bg-parchment/60 transition-colors whitespace-nowrap"
+                >
+                  {exportingEpub ? 'Generating .epub…' : 'Download Ready eBook (.epub)'}
                 </button>
               </div>
             </aside>
@@ -408,7 +457,7 @@ export default function App() {
                 <blockquote className="py-6 px-4 border-y border-parchment text-center font-display text-lg text-ink space-y-3 bg-limestone/30 rounded">
                   <p className="italic text-ink-muted">In Loving Memory of My Beloved Father,</p>
                   <p className="text-2xl font-semibold text-ink">
-                    Late Shri Mahadevppa Kallappa Dyade
+                    Late Shri Mahadappa Kallappa Dyade
                   </p>
                   <p className="text-sm italic text-ink-muted">
                     (Forever Remembered, Forever Guided by Your Light)
@@ -436,7 +485,7 @@ export default function App() {
                     <div key={author.name} className="p-5 bg-limestone/35 border border-parchment rounded-md space-y-1.5">
                       <h3 className="font-display text-lg font-semibold text-ink">{author.name}</h3>
                       <p className="text-xs font-medium text-lapis">{author.affiliation}</p>
-                      <p className="text-[15.5px] leading-relaxed text-ink pt-1">{author.bio}</p>
+                      <p className="text-[15.5px] leading-relaxed text-ink text-justify pt-1">{author.bio}</p>
                     </div>
                   ))}
                 </div>
@@ -465,7 +514,7 @@ export default function App() {
                   <h2 className="font-display text-2xl font-semibold text-ink">
                     Complete Table of Contents
                   </h2>
-                  <span className="text-xs text-ink-muted font-sans">10 Chapters · Appendices A–C · {GLOSSARY_TERMS.length} Glossary Terms</span>
+                  <span className="text-xs text-ink-muted font-sans">10 Chapters · Appendices A–B · {GLOSSARY_TERMS.length} Glossary Terms</span>
                 </div>
 
                 <div className="space-y-6">
@@ -601,7 +650,7 @@ export default function App() {
                   <h2 className="font-display text-xl font-semibold text-ink">
                     Chapter Learning Objectives
                   </h2>
-                  <ul className="list-disc pl-5 space-y-1.5 text-[15px] leading-relaxed text-ink">
+                  <ul className="list-disc pl-5 space-y-1.5 text-[15px] leading-relaxed text-ink text-justify">
                     {currentChapter.learningObjectives.map((obj, idx) => (
                       <li key={idx}>{obj}</li>
                     ))}
@@ -686,7 +735,7 @@ export default function App() {
                         <h3 className="font-display text-lg font-semibold text-ink">
                           {paper.title}
                         </h3>
-                        <p className="text-sm text-ink-muted leading-relaxed">
+                        <p className="text-sm text-ink-muted leading-relaxed text-justify">
                           <strong className="text-ink">Problem:</strong> {paper.problem}{' '}
                           <strong className="text-ink">Method:</strong> {paper.method}{' '}
                           <strong className="text-ink">Results:</strong> {paper.results}
@@ -711,7 +760,7 @@ export default function App() {
                   <h2 className="font-display text-2xl font-semibold text-ink">
                     Chapter Summary &amp; Key Takeaways
                   </h2>
-                  <ul className="list-disc pl-5 space-y-2 text-[16px] leading-relaxed text-ink">
+                  <ul className="list-disc pl-5 space-y-2 text-[16px] leading-relaxed text-ink text-justify">
                     {currentChapter.takeaways.map((item, idx) => (
                       <li key={idx}>{renderInlineProse(item)}</li>
                     ))}
@@ -926,20 +975,57 @@ export default function App() {
           </section>
         )}
 
-        {/* VIEW 4: CODE SECTION (PYTHON DOCX BUILDER + APPENDIX B ANOMALY LAB) */}
+        {/* VIEW 4: CODE SECTION (PYTHON DOCX + EPUB BUILDER + APPENDIX B ANOMALY LAB) */}
         {activeView === 'code-section' && (
           <section className="max-w-5xl space-y-8">
             <header className="space-y-3 pb-6 border-b border-parchment">
               <p className="text-xs uppercase tracking-widest text-lapis font-sans font-semibold">
-                Code Section · DOCX Book Generator &amp; Python ML Lab
+                Code Section · KDP Paperback, KDP Hardcover &amp; Kindle EPUB Builders
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">
-                Complete Book DOCX Script &amp; Anomaly Detection Lab
+                Submission-Ready Paperback, Hardcover &amp; eBook Generator
               </h1>
-              <p className="text-[16px] leading-relaxed text-ink-muted">
-                Download the complete, print-ready 10-chapter Word book (with embedded high-resolution textbook images and native Word Equation Editor OMML formulas) directly using the <strong>Export .docx</strong> button above, or copy/run the standalone Python scripts below.
+              <p className="text-[16px] leading-relaxed text-ink-muted text-justify">
+                Download upload-ready files compliant with strict 6&quot; × 9&quot; KDP print interior formatting rules for both <strong>KDP Paperback (.docx)</strong> and <strong>KDP Hardcover (.docx)</strong>, plus <strong>Kindle eBook (.docx / .epub)</strong>—or run <code className="font-mono text-sm text-lapis">generate_guardians_book.py</code> locally. Every book interior keeps clean Roman/Arabic mirror pagination, justified typography, recognized Word Title &amp; Heading hierarchy, clickable TOC, safe-margin 300-DPI graphics, and editable Word Equation Editor math—with zero uploading instructions inside the book.
               </p>
             </header>
+
+            <div className="p-5 bg-limestone/45 border border-parchment rounded-lg space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Strict KDP Paperback, Hardcover &amp; eBook Pre-Flight Rules
+                </h2>
+                <span className="font-mono text-xs text-forest font-semibold">
+                  6&quot; × 9&quot; No Bleed · Mirror Margins · EPUB 3
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">KDP Paperback (24–828 pp)</div>
+                  <p className="text-ink-muted">6&quot; × 9&quot; No Bleed, <code className="font-mono">w:mirrorMargins</code>, <strong>1.00&quot;</strong> inside spine (0.75&quot; + 0.25&quot; gutter), 0.625&quot; outer, 0.75&quot; top/bottom, 4.375&quot; column.</p>
+                </div>
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">KDP Hardcover (75–550 pp)</div>
+                  <p className="text-ink-muted">6&quot; × 9&quot; Case-Laminate No Bleed, <code className="font-mono">w:mirrorMargins</code>, <strong>1.05&quot;</strong> inside spine (0.75&quot; + 0.30&quot; gutter), 0.625&quot; outer, 4.325&quot; column.</p>
+                </div>
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">3-Section Numbering &amp; Widow Control</div>
+                  <p className="text-ink-muted">Sec 1 unnumbered &rarr; Sec 2 Roman (i, ii…) &rarr; Sec 3 Arabic restarting at 1; odd/even running headers &amp; <code className="font-mono">widowControl</code> enabled.</p>
+                </div>
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">Title Style &amp; Direct Clickable TOC</div>
+                  <p className="text-ink-muted">Native Word <code className="font-mono">Title</code> style, <code className="font-mono">Heading 1/2</code> outline levels, and direct hyperlinked <code className="font-mono">TOC1/TOC2</code> entries with <code className="font-mono">PAGEREF</code> dot leaders.</p>
+                </div>
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">Safe-Width Graphics &amp; OMML Math</div>
+                  <p className="text-ink-muted">All 300-DPI figures constrained to &le;4.125&quot; (PB) / &le;4.04&quot; (HC), fixed-width <code className="font-mono">cantSplit</code> tables, and native Word <code className="font-mono">m:oMath</code> formulas.</p>
+                </div>
+                <div className="p-3 bg-paper border border-parchment rounded space-y-1">
+                  <div className="font-semibold text-ink">Justified &amp; Zero Upload Leakage</div>
+                  <p className="text-ink-muted">Edge-to-edge justification across all <code className="font-mono">.docx</code> and <code className="font-mono">.epub</code> files; KDP upload guidance stays separated in Publish Guide.</p>
+                </div>
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center justify-between gap-4 no-print">
               <div className="flex flex-wrap items-center gap-1 p-1 bg-limestone border border-parchment rounded-md">
@@ -952,7 +1038,7 @@ export default function App() {
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
-                  1. Complete Book .docx Builder (OMML + 300 DPI)
+                  1. Complete Book .docx &amp; .epub Builder
                 </button>
                 <button
                   type="button"
@@ -967,15 +1053,44 @@ export default function App() {
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleExportDocx}
-                disabled={exportingDocx}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-lapis text-white rounded hover:bg-lapis-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{exportingDocx ? 'Compiling Full .docx…' : 'Generate & Download Full Book (.docx)'}</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleExportDocx('paperback')}
+                  disabled={exportingDocx}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-lapis text-white rounded hover:bg-lapis-hover disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingDocxMode === 'paperback' ? 'Building Paperback…' : 'Download KDP Paperback (.docx)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportDocx('hardcover')}
+                  disabled={exportingDocx}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-ink text-paper rounded hover:opacity-90 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingDocxMode === 'hardcover' ? 'Building Hardcover…' : 'Download KDP Hardcover (.docx)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportDocx('ebook')}
+                  disabled={exportingDocx}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-limestone border border-parchment text-ink rounded hover:bg-parchment/60 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingDocxMode === 'ebook' ? 'Building eBook…' : 'Download eBook (.docx)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportEpub}
+                  disabled={exportingEpub}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-forest text-white rounded hover:opacity-90 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingEpub ? 'Building .epub…' : 'Download Ready eBook (.epub)'}</span>
+                </button>
+              </div>
             </div>
 
             {codeTab === 'anomaly-lab' && (
@@ -1123,7 +1238,7 @@ export default function App() {
                     <dt className="font-display font-semibold text-base text-ink">
                       {item.term}
                     </dt>
-                    <dd className="text-[15px] leading-relaxed text-ink-muted">
+                    <dd className="text-[15px] leading-relaxed text-ink-muted text-justify">
                       {renderInlineProse(item.definition)}
                     </dd>
                   </div>
@@ -1136,7 +1251,7 @@ export default function App() {
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
                 Master Bibliography
               </h2>
-              <ol className="list-decimal pl-6 space-y-2.5 text-sm leading-relaxed text-ink-muted">
+              <ol className="list-decimal pl-6 space-y-2.5 text-sm leading-relaxed text-ink-muted text-justify">
                 {MASTER_BIBLIOGRAPHY.map((entry, idx) => (
                   <li key={idx}>{renderInlineProse(entry)}</li>
                 ))}
@@ -1145,17 +1260,17 @@ export default function App() {
           </div>
         )}
 
-        {/* VIEW 6: ZERO-COST AMAZON KDP PUBLISHING GUIDE (APPENDIX C) */}
+        {/* VIEW 6: SEPARATE ZERO-COST PUBLISHING & UPLOAD COMPANION GUIDE (EXCLUDED FROM BOOK) */}
         {activeView === 'publishing' && (
           <div className="max-w-4xl space-y-10">
             <header className="space-y-3 pb-6 border-b border-parchment">
               <p className="text-xs uppercase tracking-widest text-lapis font-sans font-semibold">
-                Back Matter · Appendix C · Global Distribution Roadmap
+                Separate Author Companion Guide · Excluded From Book Manuscript
               </p>
               <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink leading-tight">
                 {AMAZON_KDP_PUBLISHING_GUIDE.title}
               </h1>
-              <p className="text-[16px] leading-relaxed text-ink-muted">
+              <p className="text-[16px] leading-relaxed text-ink-muted text-justify">
                 {AMAZON_KDP_PUBLISHING_GUIDE.subtitle}
               </p>
             </header>
@@ -1165,12 +1280,21 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-3 pt-2 no-print">
                 <button
                   type="button"
-                  onClick={handleExportDocx}
-                  disabled={exportingDocx}
+                  onClick={handleExportGuideDocx}
+                  disabled={exportingGuide}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-lapis text-white rounded hover:bg-lapis-hover disabled:opacity-60 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{exportingDocx ? 'Generating KDP 6×9 .docx…' : 'Download Amazon KDP 6" × 9" .docx'}</span>
+                  <span>{exportingGuide ? 'Generating Separate Guide .docx…' : 'Download Separate Publishing Guide (.docx)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportEpub}
+                  disabled={exportingEpub}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-forest text-white rounded hover:opacity-90 disabled:opacity-60 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingEpub ? 'Building Book .epub…' : 'Download Book eBook (.epub)'}</span>
                 </button>
                 <button
                   type="button"
@@ -1283,7 +1407,7 @@ export default function App() {
       <footer className="border-t border-parchment bg-limestone/40 py-6 px-6 no-print">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
           <span>
-            © 2026 Antosh Madappa Dyade¹*, Maheshwari Antosh Dyade², &amp; Mr. Krishan Antosh Dyade³
+            © 2026 Mr. Antosh Madappa Dyade¹*, Mrs. Maheshwari Antosh Dyade², &amp; Mr. Krishan Antosh Dyade³
           </span>
           <span>
             Guardians of the Ledger · Complete 10-Chapter Edition

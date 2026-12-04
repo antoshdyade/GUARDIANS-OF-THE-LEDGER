@@ -1,21 +1,34 @@
 import {
   AlignmentType,
+  Bookmark,
   BorderStyle,
+  BuilderElement,
   Document,
+  type FileChild,
   Footer,
   Header,
   HeadingLevel,
   ImageRun,
+  InternalHyperlink,
+  LeaderType,
+  NumberFormat,
   Packer,
   PageBreak,
   PageNumber,
   Paragraph,
+  type ParagraphChild,
+  SectionType,
   ShadingType,
+  SimpleField,
+  Tab,
   Table,
   TableCell,
   TableRow,
+  TabStopType,
   TextRun,
+  UnderlineType,
   WidthType,
+  type XmlComponent,
 } from 'docx';
 import {
   Math as DocxMath,
@@ -30,7 +43,7 @@ import {
   latexToMath,
   type MathComponent,
 } from 'docx/math';
-import { BOOK_META, FRONT_MATTER_EXTENDED, TABLE_OF_CONTENTS } from '../data/frontMatter';
+import { BOOK_META, FRONT_MATTER_EXTENDED } from '../data/frontMatter';
 import { ALL_CHAPTERS } from '../data/allChapters';
 import { BOOK_IMAGES, type MathToken } from '../data/bookTypes';
 import { APPENDIX_A_PAPERS } from '../data/appendixPapers';
@@ -40,13 +53,13 @@ import {
   APPENDIX_B_WALKTHROUGH_STEPS,
   APPENDIX_B_SETUP_GUIDE,
 } from '../data/appendixCode';
-import { AMAZON_KDP_PUBLISHING_GUIDE } from '../data/appendixPublishing';
 import { GLOSSARY_TERMS, MASTER_BIBLIOGRAPHY } from '../data/glossaryAndBib';
 import {
   SYNTHETIC_CHAPTER_CHARTS,
   dataUrlToUint8Array,
   renderChapterChartToDataUrl,
 } from './chapterChartRenderer';
+import { isMathExpressionInner } from '../components/RichProse';
 
 function tokensToMathComponents(tokens: MathToken[]): MathComponent[] {
   return tokens.map((tok): MathComponent => {
@@ -92,7 +105,7 @@ function tokensToMathComponents(tokens: MathToken[]): MathComponent[] {
   });
 }
 
-function buildWordEquation(latex: string, fallbackTokens?: MathToken[]): DocxMath {
+export function buildWordEquation(latex: string, fallbackTokens?: MathToken[]): DocxMath {
   try {
     const parsed = latexToMath(latex);
     return new DocxMath({ children: [...parsed] });
@@ -104,7 +117,7 @@ function buildWordEquation(latex: string, fallbackTokens?: MathToken[]): DocxMat
   }
 }
 
-function multilineCodeRuns(code: string, fontSize = 15): TextRun[] {
+export function multilineCodeRuns(code: string, fontSize = 15): TextRun[] {
   const lines = code.split('\n');
   const runs: TextRun[] = [];
   lines.forEach((line, idx) => {
@@ -120,37 +133,114 @@ function multilineCodeRuns(code: string, fontSize = 15): TextRun[] {
   return runs;
 }
 
-function parseRichTextRuns(text: string): (TextRun | DocxMath)[] {
-  const runs: (TextRun | DocxMath)[] = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\$\$[^$]+\$\$|\$[^$]+\$)/g;
-  let last = 0;
-  let match: RegExpExecArray | null;
+export interface RichRunStyle {
+  size?: number;
+  color?: string;
+  bold?: boolean;
+  italics?: boolean;
+}
 
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) {
-      runs.push(new TextRun({ text: text.slice(last, match.index), font: 'Georgia', size: 22 }));
+export function parseRichTextRuns(
+  text: string,
+  opts: RichRunStyle = {}
+): (TextRun | DocxMath)[] {
+  const { size = 22, color, bold = false, italics = false } = opts;
+  const runs: (TextRun | DocxMath)[] = [];
+  let i = 0;
+  let plainStart = 0;
+
+  const flushPlain = (end: number) => {
+    if (end > plainStart) {
+      runs.push(
+        new TextRun({
+          text: text.slice(plainStart, end),
+          font: 'Georgia',
+          size,
+          bold: bold || undefined,
+          italics: italics || undefined,
+          color,
+        })
+      );
     }
-    const raw = match[0];
-    if (raw.startsWith('**')) {
-      runs.push(new TextRun({ text: raw.slice(2, -2), bold: true, font: 'Georgia', size: 22 }));
-    } else if (raw.startsWith('`')) {
-      runs.push(new TextRun({ text: raw.slice(1, -1), font: 'Consolas', size: 19, color: '1E3A8A' }));
-    } else if (raw.startsWith('$$') && raw.endsWith('$$')) {
-      runs.push(buildWordEquation(raw.slice(2, -2)));
-    } else if (raw.startsWith('$') && raw.endsWith('$')) {
-      runs.push(buildWordEquation(raw.slice(1, -1)));
-    } else if (raw.startsWith('*')) {
-      runs.push(new TextRun({ text: raw.slice(1, -1), italics: true, font: 'Georgia', size: 22 }));
+  };
+
+  while (i < text.length) {
+    if (text.startsWith('**', i)) {
+      const close = text.indexOf('**', i + 2);
+      if (close !== -1) {
+        flushPlain(i);
+        runs.push(...parseRichTextRuns(text.slice(i + 2, close), { size, color, bold: true, italics }));
+        i = close + 2;
+        plainStart = i;
+        continue;
+      }
     }
-    last = pattern.lastIndex;
+
+    if (text[i] === '`') {
+      const close = text.indexOf('`', i + 1);
+      if (close !== -1) {
+        flushPlain(i);
+        runs.push(
+          new TextRun({
+            text: text.slice(i + 1, close),
+            font: 'Consolas',
+            size: Math.max(16, size - 3),
+            color: color ?? '1E3A8A',
+            bold: bold || undefined,
+          })
+        );
+        i = close + 1;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    if (text.startsWith('$$', i)) {
+      const close = text.indexOf('$$', i + 2);
+      if (close !== -1) {
+        flushPlain(i);
+        runs.push(buildWordEquation(text.slice(i + 2, close)));
+        i = close + 2;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    if (text[i] === '$') {
+      const close = text.indexOf('$', i + 1);
+      if (close !== -1) {
+        const inner = text.slice(i + 1, close);
+        if (isMathExpressionInner(inner)) {
+          flushPlain(i);
+          runs.push(buildWordEquation(inner));
+          i = close + 1;
+          plainStart = i;
+          continue;
+        }
+      }
+      i += 1;
+      continue;
+    }
+
+    if (text[i] === '*' && !text.startsWith('**', i)) {
+      const close = text.indexOf('*', i + 1);
+      if (close !== -1 && close > i + 1) {
+        flushPlain(i);
+        runs.push(...parseRichTextRuns(text.slice(i + 1, close), { size, color, bold, italics: true }));
+        i = close + 1;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    i += 1;
   }
-  if (last < text.length) {
-    runs.push(new TextRun({ text: text.slice(last), font: 'Georgia', size: 22 }));
-  }
+
+  flushPlain(text.length);
   return runs;
 }
 
-function proseToParagraphs(prose: string): Paragraph[] {
+export function proseToParagraphs(prose: string): Paragraph[] {
   const blocks = prose.split(/\n\n+/);
   const out: Paragraph[] = [];
 
@@ -165,20 +255,28 @@ function proseToParagraphs(prose: string): Paragraph[] {
         out.push(
           new Paragraph({
             heading: HeadingLevel.HEADING_3,
+            alignment: AlignmentType.LEFT,
+            keepNext: true,
             spacing: { before: 160, after: 80 },
-            children: [
-              new TextRun({
-                text: cleanLine.replace(/^####\s+/, ''),
-                bold: true,
-                font: 'Georgia',
-                color: '1E3A8A',
-              }),
-            ],
+            children: parseRichTextRuns(cleanLine.replace(/^####\s+/, ''), { bold: true, color: '1E3A8A' }),
+          })
+        );
+      } else if (
+        cleanLine.startsWith('$$') &&
+        cleanLine.endsWith('$$') &&
+        cleanLine.indexOf('$$', 2) === cleanLine.length - 2
+      ) {
+        out.push(
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { before: 100, after: 120 },
+            children: [buildWordEquation(cleanLine.slice(2, -2))],
           })
         );
       } else if (/^[*•-]\s+/.test(cleanLine)) {
         out.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             bullet: { level: 0 },
             spacing: { after: 100, line: 330 },
             children: parseRichTextRuns(cleanLine.replace(/^[*•-]\s+/, '')),
@@ -187,6 +285,7 @@ function proseToParagraphs(prose: string): Paragraph[] {
       } else if (/^\d+\.\s+/.test(cleanLine)) {
         out.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             indent: { left: 320 },
             spacing: { after: 100, line: 330 },
             children: parseRichTextRuns(cleanLine),
@@ -195,6 +294,7 @@ function proseToParagraphs(prose: string): Paragraph[] {
       } else {
         out.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             spacing: { after: 140, line: 345 },
             children: parseRichTextRuns(cleanLine),
           })
@@ -216,7 +316,179 @@ async function fetchImageBytes(path: string): Promise<Uint8Array | null> {
   }
 }
 
-export async function generateCompleteBookDocx(): Promise<Blob> {
+export type DocxExportMode = 'paperback' | 'hardcover' | 'ebook';
+
+interface TocRecord {
+  level: 1 | 2;
+  title: string;
+  anchor: string;
+}
+
+export function buildBookDocumentStyles() {
+  return {
+    default: {
+      document: {
+        run: {
+          font: 'Georgia',
+          size: 22,
+          color: '1C1917',
+        },
+        paragraph: {
+          alignment: AlignmentType.JUSTIFIED,
+          widowControl: true,
+          spacing: { after: 140, line: 345 },
+        },
+      },
+      title: {
+        run: {
+          font: 'Georgia',
+          size: 48,
+          bold: true,
+          color: '1E3A8A',
+        },
+        paragraph: {
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 180, after: 120 },
+        },
+      },
+      heading1: {
+        run: {
+          font: 'Georgia',
+          size: 32,
+          bold: true,
+          color: '1E3A8A',
+        },
+        paragraph: {
+          alignment: AlignmentType.LEFT,
+          keepNext: true,
+          outlineLevel: 0,
+          spacing: { before: 120, after: 140 },
+        },
+      },
+      heading2: {
+        run: {
+          font: 'Georgia',
+          size: 25,
+          bold: true,
+          color: '1E3A8A',
+        },
+        paragraph: {
+          alignment: AlignmentType.LEFT,
+          keepNext: true,
+          outlineLevel: 1,
+          spacing: { before: 180, after: 90 },
+        },
+      },
+      heading3: {
+        run: {
+          font: 'Georgia',
+          size: 22,
+          bold: true,
+          color: '44403C',
+        },
+        paragraph: {
+          alignment: AlignmentType.LEFT,
+          keepNext: true,
+          outlineLevel: 2,
+          spacing: { before: 140, after: 70 },
+        },
+      },
+      hyperlink: {
+        run: {
+          color: '1E3A8A',
+          underline: {
+            type: UnderlineType.SINGLE,
+            color: '1E3A8A',
+          },
+        },
+      },
+    },
+    paragraphStyles: [
+      {
+        id: 'Subtitle',
+        name: 'Subtitle',
+        basedOn: 'Normal',
+        next: 'Normal',
+        quickFormat: true,
+        run: {
+          font: 'Georgia',
+          size: 24,
+          italics: true,
+          color: '44403C',
+        },
+        paragraph: {
+          alignment: AlignmentType.CENTER,
+          spacing: { after: 220 },
+        },
+      },
+      {
+        id: 'TOC1',
+        name: 'toc 1',
+        basedOn: 'Normal',
+        next: 'Normal',
+        quickFormat: true,
+        run: {
+          font: 'Georgia',
+          size: 20,
+          bold: true,
+          color: '1E3A8A',
+        },
+        paragraph: {
+          alignment: AlignmentType.LEFT,
+          spacing: { before: 90, after: 35 },
+        },
+      },
+      {
+        id: 'TOC2',
+        name: 'toc 2',
+        basedOn: 'Normal',
+        next: 'Normal',
+        quickFormat: true,
+        run: {
+          font: 'Georgia',
+          size: 18,
+          color: '1C1917',
+        },
+        paragraph: {
+          alignment: AlignmentType.LEFT,
+          indent: { left: 260 },
+          spacing: { before: 20, after: 25 },
+        },
+      },
+    ],
+  };
+}
+
+export async function generateCompleteBookDocx(mode: DocxExportMode = 'paperback'): Promise<Blob> {
+  const isPrintMode = mode === 'paperback' || mode === 'hardcover';
+  const isHardcover = mode === 'hardcover';
+
+  // Strict KDP Interior Geometry (6" x 9" No Bleed, Mirror Margins):
+  // Paperback (24–828 pp): 0.75" left + 0.25" gutter = 1.00" inside (>= 0.625"/0.75"); 0.625" outer -> 4.375" (6300 twips) safe width
+  // Hardcover (75–550 pp): 0.75" left + 0.30" gutter = 1.05" inside (>= 0.625"/0.75"); 0.625" outer -> 4.325" (6228 twips) safe width
+  const imgWidthPx = isHardcover ? 388 : 396;
+  const imgHeightPx = Math.round((imgWidthPx * 9) / 16);
+  const safeTabPosTwips = isHardcover ? 6180 : 6260;
+
+  const editionSubtitleLabel = isHardcover
+    ? 'Hardcover Edition  ·  ' + BOOK_META.edition
+    : mode === 'paperback'
+      ? 'Paperback Edition  ·  ' + BOOK_META.edition
+      : BOOK_META.edition;
+  const editionFormatLabel = isHardcover
+    ? '6" × 9" (15.24 × 22.86 cm) Hardcover Case-Laminate Interior · No Bleed · Mirror Margins'
+    : mode === 'paperback'
+      ? '6" × 9" (15.24 × 22.86 cm) Paperback Interior · No Bleed · Mirror Margins'
+      : 'Reflowable Digital Textbook Edition';
+  const copyrightText = FRONT_MATTER_EXTENDED.copyright.replace(
+    '**Edition Record:** Print Paperback & Digital Academic Textbook Edition',
+    isHardcover
+      ? '**Edition Record:** Hardcover Case-Laminate Edition (6" × 9" Interior, First Edition 2026)'
+      : mode === 'paperback'
+        ? '**Edition Record:** Paperback Print Edition (6" × 9" Interior, First Edition 2026)'
+        : '**Edition Record:** Digital Textbook Edition (First Edition 2026)'
+  );
+
   const imageKeys = Object.values(BOOK_IMAGES);
   const loadedEntries = await Promise.all(
     imageKeys.map(async (p) => [p, await fetchImageBytes(p)] as const)
@@ -231,25 +503,65 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     }
   }
 
-  const children: (Paragraph | Table)[] = [];
+  const tocRecords: TocRecord[] = [];
+  let tocSeq = 1;
 
-  // 1. COVER & TITLE PAGE (SIZED FOR 6" x 9" KDP TEXTBOOK TRIM)
+  const makeBookmarkedHeading = (
+    level: 1 | 2,
+    text: string,
+    opts?: { size?: number; color?: string; before?: number; after?: number }
+  ): Paragraph => {
+    const anchor = `_Toc${String(tocSeq++).padStart(4, '0')}`;
+    tocRecords.push({ level, title: text, anchor });
+    return new Paragraph({
+      heading: level === 1 ? HeadingLevel.HEADING_1 : HeadingLevel.HEADING_2,
+      alignment: AlignmentType.LEFT,
+      keepNext: true,
+      spacing: {
+        before: opts?.before ?? (level === 1 ? 100 : 180),
+        after: opts?.after ?? (level === 1 ? 140 : 90),
+      },
+      children: [
+        new Bookmark({
+          id: anchor,
+          children: [
+            new TextRun({
+              text,
+              font: 'Georgia',
+              bold: true,
+              size: opts?.size ?? (level === 1 ? 32 : 24),
+              color: opts?.color ?? (level === 1 ? '1E3A8A' : '1C1917'),
+            }),
+          ],
+        }),
+      ],
+    });
+  };
+
+  const prelimChildren: FileChild[] = [];
+  const romanBeforeToc: FileChild[] = [];
+  const romanAfterToc: FileChild[] = [];
+  const bodyChildren: FileChild[] = [];
+
+  // 1. COVER & TITLE PAGE (SIZED FOR STRICT 6" x 9" PRINT OR REFLOWABLE EBOOK)
   const coverBytes = imageCache.get(BOOK_IMAGES.cover);
-  children.push(
+  prelimChildren.push(
     new Paragraph({
+      heading: HeadingLevel.TITLE,
       alignment: AlignmentType.CENTER,
       spacing: { before: 180, after: 120 },
       children: [
         new TextRun({
-          text: BOOK_META.title.toUpperCase(),
+          text: BOOK_META.title,
           bold: true,
-          size: 44,
+          size: 48,
           font: 'Georgia',
           color: '1E3A8A',
         }),
       ],
     }),
     new Paragraph({
+      style: 'Subtitle',
       alignment: AlignmentType.CENTER,
       spacing: { after: 220 },
       children: [
@@ -265,7 +577,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
   );
 
   if (coverBytes) {
-    children.push(
+    prelimChildren.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
         spacing: { after: 220 },
@@ -280,7 +592,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     );
   }
 
-  children.push(
+  prelimChildren.push(
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 70 },
@@ -314,7 +626,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
       spacing: { before: 100, after: 80 },
       children: [
         new TextRun({
-          text: `${BOOK_META.edition}  |  ${BOOK_META.publisher}`,
+          text: `${editionSubtitleLabel}  |  ${BOOK_META.publisher}`,
           size: 19,
           font: 'Georgia',
           color: '57534E',
@@ -326,7 +638,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
       spacing: { after: 120 },
       children: [
         new TextRun({
-          text: BOOK_META.trimSize,
+          text: editionFormatLabel,
           size: 18,
           font: 'Georgia',
           color: '57534E',
@@ -336,141 +648,81 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     new Paragraph({ children: [new PageBreak()] })
   );
 
-  // 2. COPYRIGHT, AUTHORS' DECLARATION STATEMENT, DEDICATION, ACKNOWLEDGMENTS, AUTHOR BIOS, PREFACE & PRIMER
-  children.push(
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'Copyright & Publisher Disclaimer', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
-    ...proseToParagraphs(FRONT_MATTER_EXTENDED.copyright),
+  // 2. COPYRIGHT, AUTHORS' DECLARATION STATEMENT & DEDICATION (Section 1 — Unnumbered Preliminaries)
+  prelimChildren.push(
+    makeBookmarkedHeading(1, 'Copyright & Publisher Disclaimer', { after: 160 }),
+    ...proseToParagraphs(copyrightText),
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'Authors’ Declaration Statement', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(1, 'Authors’ Declaration Statement', { after: 160 }),
     ...proseToParagraphs(FRONT_MATTER_EXTENDED.declaration),
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'Dedication', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
-    ...proseToParagraphs(FRONT_MATTER_EXTENDED.dedication),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { before: 280, after: 140 },
-      children: [new TextRun({ text: 'Acknowledgments', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(1, 'Dedication', { after: 160 }),
+    ...proseToParagraphs(FRONT_MATTER_EXTENDED.dedication)
+  );
+
+  // SECTION 2 (LOWERCASE ROMAN i, ii, iii...): ACKNOWLEDGMENTS, AUTHORS, PREFACE, PRIMER, TOC & LISTS
+  romanBeforeToc.push(
+    makeBookmarkedHeading(1, 'Acknowledgments', { after: 140 }),
     ...proseToParagraphs(FRONT_MATTER_EXTENDED.acknowledgments),
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'About the Authors', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(1, 'About the Authors', { after: 160 }),
     ...FRONT_MATTER_EXTENDED.authors.flatMap((a) => [
+      makeBookmarkedHeading(2, a.name, { size: 24, color: '1C1917', before: 160, after: 50 }),
       new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 160, after: 50 },
-        children: [new TextRun({ text: a.name, bold: true, font: 'Georgia', color: '1C1917' })],
-      }),
-      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        keepNext: true,
         spacing: { after: 80 },
         children: [new TextRun({ text: a.affiliation, italics: true, size: 19, font: 'Georgia', color: '1E3A8A' })],
       }),
       ...proseToParagraphs(a.bio),
     ]),
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'Preface: From Zero Knowledge to AI Guardians', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(1, 'Preface: From Zero Knowledge to AI Guardians', { after: 160 }),
     ...proseToParagraphs(FRONT_MATTER_EXTENDED.preface),
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: FRONT_MATTER_EXTENDED.primerTitle, font: 'Georgia', bold: true, color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(1, FRONT_MATTER_EXTENDED.primerTitle, { after: 160 }),
     ...proseToParagraphs(FRONT_MATTER_EXTENDED.primerBody),
     new Paragraph({ children: [new PageBreak()] })
   );
 
-  // 3. COMPLETE TABLE OF CONTENTS
-  children.push(
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 200 },
-      children: [new TextRun({ text: 'Table of Contents (Complete 10-Chapter Edition)', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    })
-  );
-  for (const entry of TABLE_OF_CONTENTS) {
-    children.push(
-      new Paragraph({
-        spacing: { before: 120, after: 50 },
-        children: [
-          new TextRun({
-            text: `${entry.number}: ${entry.title}`,
-            bold: true,
-            size: entry.part ? 23 : 21,
-            color: entry.part ? '1E3A8A' : '1C1917',
-            font: 'Georgia',
-          }),
-        ],
-      })
-    );
-    for (const sec of entry.sections) {
-      children.push(
-        new Paragraph({
-          indent: { left: 320 },
-          spacing: { after: 35 },
-          children: [new TextRun({ text: sec, size: 19, font: 'Georgia', color: '57534E' })],
-        })
-      );
-    }
-  }
-
-  // 3B. LIST OF FIGURES, CHARTS & MATHEMATICAL EQUATIONS (SUBMISSION REFERENCE INDEX)
-  children.push(
+  // 3B. LIST OF FIGURES, CHARTS & MATHEMATICAL EQUATIONS
+  romanAfterToc.push(
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 160 },
-      children: [new TextRun({ text: 'List of Figures, Charts & Mathematical Equations', font: 'Georgia', bold: true, color: '1E3A8A' })],
-    })
+    makeBookmarkedHeading(1, 'List of Figures, Charts & Mathematical Equations', { after: 160 })
   );
   for (const ch of ALL_CHAPTERS) {
     const chChart = SYNTHETIC_CHAPTER_CHARTS.find((c) => c.chapterNumber === ch.chapterNumber);
     for (const fig of ch.graphics) {
-      children.push(
+      romanAfterToc.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           spacing: { after: 45 },
           children: [new TextRun({ text: `Ch ${ch.chapterNumber} · ${fig.caption}`, size: 18, font: 'Georgia' })],
         })
       );
     }
     if (chChart) {
-      children.push(
+      romanAfterToc.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           spacing: { after: 45 },
           children: [new TextRun({ text: `Ch ${ch.chapterNumber} · ${chChart.caption}`, size: 18, font: 'Georgia' })],
         })
       );
     }
     for (const diag of ch.diagrams) {
-      children.push(
+      romanAfterToc.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           spacing: { after: 45 },
           children: [new TextRun({ text: `Ch ${ch.chapterNumber} · ${diag.caption}`, size: 18, font: 'Georgia' })],
         })
       );
     }
     for (const eq of ch.equations) {
-      children.push(
+      romanAfterToc.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           spacing: { after: 45 },
           children: [new TextRun({ text: `Ch ${ch.chapterNumber} [Eq.] · ${eq.label}`, size: 18, font: 'Georgia', color: '57534E' })],
         })
@@ -478,11 +730,15 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     }
   }
 
-  // 4. ALL 10 COMPLETE CHAPTERS WITH GRAPHICS & WORD EQUATION EDITOR (OMML)
+  // SECTION 3 (ARABIC 1, 2, 3...): ALL 10 COMPLETE CHAPTERS + APPENDIX A + APPENDIX B + GLOSSARY + BIBLIOGRAPHY
   for (const ch of ALL_CHAPTERS) {
-    children.push(
-      new Paragraph({ children: [new PageBreak()] }),
+    if (ch.chapterNumber > 1) {
+      bodyChildren.push(new Paragraph({ children: [new PageBreak()] }));
+    }
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.LEFT,
+        keepNext: true,
         spacing: { after: 80 },
         children: [
           new TextRun({
@@ -494,27 +750,22 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
           }),
         ],
       }),
+      makeBookmarkedHeading(1, ch.title, { size: 32, color: '1C1917', after: 100 }),
       new Paragraph({
-        heading: HeadingLevel.HEADING_1,
-        spacing: { after: 100 },
-        children: [new TextRun({ text: ch.title, bold: true, size: 32, font: 'Georgia', color: '1C1917' })],
-      }),
-      new Paragraph({
+        alignment: AlignmentType.LEFT,
+        keepNext: true,
         spacing: { after: 200 },
         children: [new TextRun({ text: ch.subtitle, italics: true, size: 22, font: 'Georgia', color: '57534E' })],
       })
     );
 
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 140, after: 90 },
-        children: [new TextRun({ text: 'Chapter Learning Objectives', bold: true, font: 'Georgia', color: '1E3A8A' })],
-      })
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Learning Objectives`, { color: '1E3A8A', before: 140, after: 90 })
     );
     for (const obj of ch.learningObjectives) {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
           bullet: { level: 0 },
           spacing: { after: 80 },
           children: parseRichTextRuns(obj),
@@ -522,27 +773,21 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
       );
     }
 
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 200, after: 90 },
-        children: [new TextRun({ text: 'Everyday Analogy Introduction', bold: true, font: 'Georgia', color: '1E3A8A' })],
-      }),
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Everyday Analogy Introduction`, { color: '1E3A8A', before: 200, after: 90 }),
       ...proseToParagraphs(ch.analogyIntro)
     );
 
     for (const sec of ch.sections) {
-      children.push(
-        new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          spacing: { before: 220, after: 90 },
-          children: [new TextRun({ text: sec.heading, bold: true, font: 'Georgia', color: '1C1917' })],
-        })
+      bodyChildren.push(
+        makeBookmarkedHeading(2, sec.heading, { color: '1C1917', before: 220, after: 90 })
       );
       for (const sub of sec.subsections) {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
             heading: HeadingLevel.HEADING_3,
+            alignment: AlignmentType.LEFT,
+            keepNext: true,
             spacing: { before: 150, after: 75 },
             children: [new TextRun({ text: sub.heading, bold: true, font: 'Georgia', color: '44403C' })],
           }),
@@ -554,33 +799,36 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     for (const fig of ch.graphics) {
       const imgBytes = imageCache.get(fig.imagePath);
       if (imgBytes) {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
             alignment: AlignmentType.CENTER,
+            keepNext: true,
             spacing: { before: 200, after: 90 },
             children: [
               new ImageRun({
                 type: 'jpg',
                 data: imgBytes,
-                transformation: { width: 400, height: 225 },
+                transformation: { width: imgWidthPx, height: imgHeightPx },
               }),
             ],
           })
         );
       }
-      children.push(
+      bodyChildren.push(
         new Paragraph({
           alignment: AlignmentType.CENTER,
+          keepNext: true,
           spacing: { after: 110 },
           children: [new TextRun({ text: fig.caption, bold: true, italics: true, size: 19, font: 'Georgia', color: '1E3A8A' })],
         })
       );
       fig.walkthrough.forEach((step, idx) => {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             indent: { left: 280 },
             spacing: { after: 60 },
-            children: [new TextRun({ text: `${idx + 1}. ${step}`, size: 20, font: 'Georgia', color: '44403C' })],
+            children: parseRichTextRuns(`${idx + 1}. ${step}`, { size: 20, color: '44403C' }),
           })
         );
       });
@@ -589,42 +837,48 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     const chartSpec = SYNTHETIC_CHAPTER_CHARTS.find((c) => c.chapterNumber === ch.chapterNumber);
     const chartBytes = syntheticChartCache.get(ch.chapterNumber);
     if (chartSpec && chartBytes) {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
           alignment: AlignmentType.CENTER,
+          keepNext: true,
           spacing: { before: 200, after: 90 },
           children: [
             new ImageRun({
               type: 'png',
               data: chartBytes,
-              transformation: { width: 400, height: 225 },
+              transformation: { width: imgWidthPx, height: imgHeightPx },
             }),
           ],
         }),
         new Paragraph({
           alignment: AlignmentType.CENTER,
+          keepNext: true,
           spacing: { after: 110 },
           children: [new TextRun({ text: chartSpec.caption, bold: true, italics: true, size: 19, font: 'Georgia', color: '1E3A8A' })],
         })
       );
       chartSpec.walkthrough.forEach((step, idx) => {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             indent: { left: 280 },
             spacing: { after: 60 },
-            children: [new TextRun({ text: `${idx + 1}. ${step}`, size: 20, font: 'Georgia', color: '44403C' })],
+            children: parseRichTextRuns(`${idx + 1}. ${step}`, { size: 20, color: '44403C' }),
           })
         );
       });
     }
 
     for (const diag of ch.diagrams) {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
+          keepNext: true,
           spacing: { before: 180, after: 80 },
           children: [new TextRun({ text: diag.caption, bold: true, size: 20, font: 'Georgia', color: '1E3A8A' })],
         }),
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           shading: { type: ShadingType.CLEAR, fill: 'F2EFE9' },
           border: {
             top: { style: BorderStyle.SINGLE, size: 4, color: 'D6CEBE' },
@@ -637,27 +891,26 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
         })
       );
       diag.walkthrough.forEach((step, idx) => {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             indent: { left: 280 },
             spacing: { after: 60 },
-            children: [new TextRun({ text: `${idx + 1}. ${step}`, size: 20, font: 'Georgia', color: '44403C' })],
+            children: parseRichTextRuns(`${idx + 1}. ${step}`, { size: 20, color: '44403C' }),
           })
         );
       });
     }
 
     if (ch.equations.length > 0) {
-      children.push(
-        new Paragraph({
-          heading: HeadingLevel.HEADING_2,
-          spacing: { before: 220, after: 110 },
-          children: [new TextRun({ text: 'Mathematical & Algorithmic Intuition (Word Equation Editor)', bold: true, font: 'Georgia', color: '1E3A8A' })],
-        })
+      bodyChildren.push(
+        makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Mathematical & Algorithmic Intuition`, { color: '1E3A8A', before: 220, after: 110 })
       );
       for (const eq of ch.equations) {
-        children.push(
+        bodyChildren.push(
           new Paragraph({
+            alignment: AlignmentType.LEFT,
+            keepNext: true,
             spacing: { before: 130, after: 75 },
             children: [new TextRun({ text: eq.label, bold: true, size: 21, font: 'Georgia' })],
           }),
@@ -667,104 +920,100 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
             children: [buildWordEquation(eq.latex, eq.omml)],
           }),
           new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
             spacing: { after: 75 },
             children: [
               new TextRun({ text: 'Plain-English Meaning: ', bold: true, font: 'Georgia', size: 21 }),
-              new TextRun({ text: eq.plainEnglish, font: 'Georgia', size: 21 }),
+              ...parseRichTextRuns(eq.plainEnglish, { size: 21 }),
             ],
           })
         );
         eq.numericalExample.forEach((step, idx) => {
-          children.push(
+          bodyChildren.push(
             new Paragraph({
+              alignment: AlignmentType.JUSTIFIED,
               indent: { left: 280 },
               spacing: { after: 55 },
-              children: [new TextRun({ text: `${idx + 1}. ${step}`, font: 'Consolas', size: 17, color: '44403C' })],
+              children: parseRichTextRuns(`${idx + 1}. ${step}`, { size: 19, color: '44403C' }),
             })
           );
         });
       }
     }
 
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 200, after: 90 },
-        children: [new TextRun({ text: 'Key Peer-Reviewed Research Papers', bold: true, font: 'Georgia', color: '1E3A8A' })],
-      })
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Key Peer-Reviewed Research Papers`, { color: '1E3A8A', before: 200, after: 90 })
     );
     for (const p of ch.paperSummaries) {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
+          alignment: AlignmentType.LEFT,
           spacing: { before: 90, after: 35 },
           children: [new TextRun({ text: `${p.citation} — ${p.title} (${p.venue})`, bold: true, font: 'Georgia', size: 21 })],
         }),
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          indent: { left: 220 },
+          spacing: { after: 80 },
+          children: parseRichTextRuns(`Problem: ${p.problem} | Method: ${p.method} | Results: ${p.results}`, {
+            size: 20,
+            color: '44403C',
+          }),
+        })
+      );
+    }
+
+    bodyChildren.push(
+      makeBookmarkedHeading(2, ch.caseStudy.title, { color: '1E3A8A', before: 200, after: 90 }),
+      ...proseToParagraphs(ch.caseStudy.narrative)
+    );
+
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Summary & Key Takeaways`, { color: '1E3A8A', before: 180, after: 80 })
+    );
+    for (const tk of ch.takeaways) {
+      bodyChildren.push(
+        new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          bullet: { level: 0 },
+          spacing: { after: 60 },
+          children: parseRichTextRuns(tk),
+        })
+      );
+    }
+
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Ch ${ch.chapterNumber}: Review Questions & Answer Key`, { color: '1E3A8A', before: 180, after: 80 })
+    );
+    for (const qa of ch.reviewQuestions) {
+      bodyChildren.push(
+        new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { before: 80, after: 35 },
+          children: [
+            new TextRun({ text: `Q${qa.number}: `, bold: true, font: 'Georgia', size: 21 }),
+            ...parseRichTextRuns(qa.question, { bold: true, size: 21 }),
+          ],
+        }),
+        new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
           indent: { left: 220 },
           spacing: { after: 80 },
           children: [
-            new TextRun({
-              text: `Problem: ${p.problem} | Method: ${p.method} | Results: ${p.results}`,
-              font: 'Georgia',
-              size: 20,
-              color: '44403C',
-            }),
+            new TextRun({ text: 'Answer: ', bold: true, font: 'Georgia', size: 20, color: '14532D' }),
+            ...parseRichTextRuns(qa.answer, { size: 20, color: '14532D' }),
           ],
         })
       );
     }
 
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 200, after: 90 },
-        children: [new TextRun({ text: ch.caseStudy.title, bold: true, font: 'Georgia', color: '1E3A8A' })],
-      }),
-      ...proseToParagraphs(ch.caseStudy.narrative)
-    );
-
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 180, after: 80 },
-        children: [new TextRun({ text: 'Chapter Summary & Key Takeaways', bold: true, font: 'Georgia', color: '1E3A8A' })],
-      })
-    );
-    for (const tk of ch.takeaways) {
-      children.push(new Paragraph({ bullet: { level: 0 }, spacing: { after: 60 }, children: parseRichTextRuns(tk) }));
-    }
-
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 180, after: 80 },
-        children: [new TextRun({ text: 'Review Questions & Answer Key', bold: true, font: 'Georgia', color: '1E3A8A' })],
-      })
-    );
-    for (const qa of ch.reviewQuestions) {
-      children.push(
-        new Paragraph({
-          spacing: { before: 80, after: 35 },
-          children: [new TextRun({ text: `Q${qa.number}: ${qa.question}`, bold: true, font: 'Georgia', size: 21 })],
-        }),
-        new Paragraph({
-          indent: { left: 220 },
-          spacing: { after: 80 },
-          children: [new TextRun({ text: `Answer: ${qa.answer}`, font: 'Georgia', size: 20, color: '14532D' })],
-        })
-      );
-    }
-
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 180, after: 80 },
-        children: [new TextRun({ text: `Chapter ${ch.chapterNumber} References`, bold: true, font: 'Georgia', color: '1E3A8A' })],
-      })
+    bodyChildren.push(
+      makeBookmarkedHeading(2, `Chapter ${ch.chapterNumber} References`, { color: '1E3A8A', before: 180, after: 80 })
     );
     ch.references.forEach((ref, idx) => {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
           spacing: { after: 45 },
           children: [new TextRun({ text: `[${idx + 1}] ${ref}`, font: 'Georgia', size: 18, color: '57534E' })],
         })
@@ -773,23 +1022,16 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
   }
 
   // 5. APPENDIX A: BEGINNER RESEARCH GUIDE + 54 RESEARCH PAPERS WORD TABLE
-  children.push(
+  bodyChildren.push(
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 140 },
-      children: [new TextRun({ text: 'Appendix A: Master Compendium of 54 Seminal Research Papers', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { after: 90 },
-      children: [new TextRun({ text: APPENDIX_A_BEGINNER_GUIDE.title, bold: true, font: 'Georgia', color: '1C1917' })],
-    }),
+    makeBookmarkedHeading(1, 'Appendix A: Master Compendium of 54 Seminal Research Papers', { after: 140 }),
+    makeBookmarkedHeading(2, APPENDIX_A_BEGINNER_GUIDE.title, { color: '1C1917', before: 80, after: 90 }),
     ...proseToParagraphs(APPENDIX_A_BEGINNER_GUIDE.intro)
   );
   APPENDIX_A_BEGINNER_GUIDE.readingMethod.forEach((step, idx) => {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         indent: { left: 280 },
         spacing: { after: 70 },
         children: [new TextRun({ text: `${idx + 1}. ${step}`, font: 'Georgia', size: 21 })],
@@ -797,8 +1039,9 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     );
   });
   for (const w of APPENDIX_A_BEGINNER_GUIDE.researchWaves) {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         bullet: { level: 0 },
         spacing: { after: 70 },
         children: [
@@ -809,15 +1052,19 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     );
   }
 
+  const colWidthsPct = [6, 26, 13, 21, 34];
   const headerRow = new TableRow({
     tableHeader: true,
+    cantSplit: true,
     children: ['#', 'Paper & Authors', 'Platform', 'AI / ML Technique', 'Dataset & Key Findings'].map(
-      (label) =>
+      (label, cIdx) =>
         new TableCell({
+          width: { size: colWidthsPct[cIdx], type: WidthType.PERCENTAGE },
           shading: { type: ShadingType.CLEAR, fill: '1E3A8A' },
           children: [
             new Paragraph({
-              children: [new TextRun({ text: label, bold: true, color: 'FFFFFF', size: 16, font: 'Calibri' })],
+              alignment: AlignmentType.LEFT,
+              children: [new TextRun({ text: label, bold: true, color: 'FFFFFF', size: 15, font: 'Calibri' })],
             }),
           ],
         })
@@ -827,6 +1074,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
   const paperRows = APPENDIX_A_PAPERS.map(
     (p) =>
       new TableRow({
+        cantSplit: true,
         children: [
           String(p.id),
           `${p.title} (${p.authorsYear}, ${p.venue})`,
@@ -834,11 +1082,13 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
           p.technique,
           `${p.dataset} — ${p.keyFindings}`,
         ].map(
-          (val) =>
+          (val, cIdx) =>
             new TableCell({
+              width: { size: colWidthsPct[cIdx], type: WidthType.PERCENTAGE },
               children: [
                 new Paragraph({
-                  children: [new TextRun({ text: val, size: 15, font: 'Calibri' })],
+                  alignment: AlignmentType.LEFT,
+                  children: [new TextRun({ text: val, size: 14, font: 'Calibri' })],
                 }),
               ],
             })
@@ -846,7 +1096,7 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
       })
   );
 
-  children.push(
+  bodyChildren.push(
     new Paragraph({ spacing: { before: 120, after: 80 }, children: [] }),
     new Table({
       width: { size: 100, type: WidthType.PERCENTAGE },
@@ -855,30 +1105,25 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
   );
 
   // 6. APPENDIX B: SETUP GUIDE + PYTHON LAB + EXPECTED OUTPUT + 5 EXERCISES
-  children.push(
+  bodyChildren.push(
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 140 },
-      children: [new TextRun({ text: 'Appendix B: Beginner’s Python Anomaly Detection Walkthrough', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { after: 90 },
-      children: [new TextRun({ text: APPENDIX_B_SETUP_GUIDE.title, bold: true, font: 'Georgia', color: '1C1917' })],
-    })
+    makeBookmarkedHeading(1, 'Appendix B: Beginner’s Python Anomaly Detection Walkthrough', { after: 140 }),
+    makeBookmarkedHeading(2, APPENDIX_B_SETUP_GUIDE.title, { color: '1C1917', before: 80, after: 90 })
   );
   for (const method of APPENDIX_B_SETUP_GUIDE.methods) {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
         heading: HeadingLevel.HEADING_3,
+        alignment: AlignmentType.LEFT,
+        keepNext: true,
         spacing: { before: 120, after: 60 },
         children: [new TextRun({ text: method.name, bold: true, font: 'Georgia', color: '1E3A8A' })],
       })
     );
     method.steps.forEach((s, idx) => {
-      children.push(
+      bodyChildren.push(
         new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
           indent: { left: 280 },
           spacing: { after: 55 },
           children: [new TextRun({ text: `${idx + 1}. ${s}`, font: 'Georgia', size: 20 })],
@@ -887,8 +1132,9 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     });
   }
   for (const step of APPENDIX_B_WALKTHROUGH_STEPS) {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         bullet: { level: 0 },
         spacing: { after: 75 },
         children: [
@@ -898,27 +1144,21 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
       })
     );
   }
-  children.push(
+  bodyChildren.push(
     new Paragraph({
+      alignment: AlignmentType.LEFT,
       shading: { type: ShadingType.CLEAR, fill: 'F2EFE9' },
       spacing: { before: 140, after: 140 },
       children: multilineCodeRuns(APPENDIX_B_PYTHON_CODE, 14),
     }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 160, after: 80 },
-      children: [new TextRun({ text: 'Understanding Your Expected Terminal Output', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    }),
+    makeBookmarkedHeading(2, 'Understanding Your Expected Terminal Output', { color: '1E3A8A', before: 160, after: 80 }),
     ...proseToParagraphs(APPENDIX_B_SETUP_GUIDE.expectedOutputWalkthrough),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 160, after: 80 },
-      children: [new TextRun({ text: 'Hands-On Student Practice Exercises', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    })
+    makeBookmarkedHeading(2, 'Hands-On Student Practice Exercises', { color: '1E3A8A', before: 160, after: 80 })
   );
   for (const ex of APPENDIX_B_SETUP_GUIDE.studentExercises) {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         bullet: { level: 0 },
         spacing: { after: 75 },
         children: [
@@ -929,131 +1169,15 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     );
   }
 
-  // 7. APPENDIX C: ZERO-COST AMAZON KDP PUBLISHING & GLOBAL DISTRIBUTION GUIDE
-  children.push(
+  // 7. COMPREHENSIVE GLOSSARY & MASTER BIBLIOGRAPHY (NO APPENDIX C INSIDE THE BOOK)
+  bodyChildren.push(
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 120 },
-      children: [new TextRun({ text: AMAZON_KDP_PUBLISHING_GUIDE.title, bold: true, font: 'Georgia', color: '1E3A8A' })],
-    }),
-    new Paragraph({
-      spacing: { after: 140 },
-      children: [new TextRun({ text: AMAZON_KDP_PUBLISHING_GUIDE.subtitle, italics: true, font: 'Georgia', size: 21, color: '57534E' })],
-    }),
-    ...proseToParagraphs(AMAZON_KDP_PUBLISHING_GUIDE.overview),
-    new Table({
-      width: { size: 100, type: WidthType.PERCENTAGE },
-      rows: [
-        new TableRow({
-          tableHeader: true,
-          children: ['Publishing Item', 'Upfront Cost', 'Details'].map(
-            (h) =>
-              new TableCell({
-                shading: { type: ShadingType.CLEAR, fill: '1E3A8A' },
-                children: [new Paragraph({ children: [new TextRun({ text: h, bold: true, color: 'FFFFFF', size: 18, font: 'Calibri' })] })],
-              })
-          ),
-        }),
-        ...AMAZON_KDP_PUBLISHING_GUIDE.whyZeroCostTable.map(
-          (row) =>
-            new TableRow({
-              children: [row.item, row.cost, row.notes].map(
-                (val) =>
-                  new TableCell({
-                    children: [new Paragraph({ children: [new TextRun({ text: val, size: 17, font: 'Calibri' })] })],
-                  })
-              ),
-            })
-        ),
-      ],
-    })
-  );
-
-  for (const step of AMAZON_KDP_PUBLISHING_GUIDE.steps) {
-    children.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_2,
-        spacing: { before: 180, after: 75 },
-        children: [
-          new TextRun({
-            text: `Step ${step.stepNumber}: ${step.title} (${step.cost})`,
-            bold: true,
-            font: 'Georgia',
-            color: '1E3A8A',
-          }),
-        ],
-      }),
-      ...proseToParagraphs(step.summary)
-    );
-    for (const chk of step.checklist) {
-      children.push(
-        new Paragraph({
-          bullet: { level: 0 },
-          spacing: { after: 60 },
-          children: parseRichTextRuns(chk),
-        })
-      );
-    }
-  }
-
-  children.push(
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 180, after: 80 },
-      children: [new TextRun({ text: 'Amazon KDP 6" × 9" Print Specifications', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    })
-  );
-  for (const sp of AMAZON_KDP_PUBLISHING_GUIDE.kdpPrintSpecs) {
-    children.push(
-      new Paragraph({
-        bullet: { level: 0 },
-        spacing: { after: 60 },
-        children: [
-          new TextRun({ text: `${sp.spec}: `, bold: true, font: 'Georgia', size: 20 }),
-          new TextRun({ text: sp.value, font: 'Georgia', size: 20 }),
-        ],
-      })
-    );
-  }
-  children.push(
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 180, after: 80 },
-      children: [new TextRun({ text: 'Ready-to-Use Amazon Listing Blurb', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    }),
-    ...proseToParagraphs(AMAZON_KDP_PUBLISHING_GUIDE.amazonListingBlurb),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_2,
-      spacing: { before: 180, after: 80 },
-      children: [new TextRun({ text: 'Additional $0 Global Distribution Platforms', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    })
-  );
-  for (const ch of AMAZON_KDP_PUBLISHING_GUIDE.additionalFreeChannels) {
-    children.push(
-      new Paragraph({
-        bullet: { level: 0 },
-        spacing: { after: 60 },
-        children: [
-          new TextRun({ text: `${ch.platform} (${ch.cost}): `, bold: true, font: 'Georgia', size: 20 }),
-          new TextRun({ text: ch.benefit, font: 'Georgia', size: 20 }),
-        ],
-      })
-    );
-  }
-
-  // 8. COMPREHENSIVE GLOSSARY (89 TERMS) & MASTER BIBLIOGRAPHY
-  children.push(
-    new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 140 },
-      children: [new TextRun({ text: `Comprehensive Glossary of Terms (A–Z, ${GLOSSARY_TERMS.length} Entries)`, bold: true, font: 'Georgia', color: '1E3A8A' })],
-    })
+    makeBookmarkedHeading(1, `Comprehensive Glossary of Terms (A–Z, ${GLOSSARY_TERMS.length} Entries)`, { after: 140 })
   );
   for (const item of GLOSSARY_TERMS) {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         spacing: { after: 75 },
         children: [
           new TextRun({ text: `${item.term}: `, bold: true, font: 'Georgia', size: 20 }),
@@ -1063,75 +1187,214 @@ export async function generateCompleteBookDocx(): Promise<Blob> {
     );
   }
 
-  children.push(
+  bodyChildren.push(
     new Paragraph({ children: [new PageBreak()] }),
-    new Paragraph({
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 140 },
-      children: [new TextRun({ text: 'Master Bibliography', bold: true, font: 'Georgia', color: '1E3A8A' })],
-    })
+    makeBookmarkedHeading(1, 'Master Bibliography', { after: 140 })
   );
   MASTER_BIBLIOGRAPHY.forEach((entry, idx) => {
-    children.push(
+    bodyChildren.push(
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         spacing: { after: 75 },
         children: [new TextRun({ text: `[${idx + 1}] ${entry}`, font: 'Georgia', size: 18 })],
       })
     );
   });
 
+  // BUILD DIRECT <w:body>-LEVEL CUSTOM HYPERLINKED TABLE OF CONTENTS (NO <w:sdt> WRAPPER)
+  const tocSectionChildren: FileChild[] = [
+    new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      alignment: AlignmentType.LEFT,
+      keepNext: true,
+      spacing: { after: 180 },
+      children: [
+        new Bookmark({
+          id: 'toc',
+          children: [
+            new TextRun({
+              text: 'Table of Contents',
+              font: 'Georgia',
+              bold: true,
+              size: 32,
+              color: '1E3A8A',
+            }),
+          ],
+        }),
+      ],
+    }),
+  ];
+
+  for (const rec of tocRecords) {
+    const linkChildren: ParagraphChild[] = [
+      new TextRun({
+        text: rec.title,
+        font: 'Georgia',
+        size: rec.level === 1 ? 20 : 18,
+        bold: rec.level === 1,
+        color: rec.level === 1 ? '1E3A8A' : '1C1917',
+      }),
+    ];
+    if (isPrintMode) {
+      linkChildren.push(
+        new TextRun({ children: [new Tab()], font: 'Georgia', size: 18 }),
+        new SimpleField(`PAGEREF ${rec.anchor} \\h`, '#')
+      );
+    }
+
+    tocSectionChildren.push(
+      new Paragraph({
+        style: rec.level === 1 ? 'TOC1' : 'TOC2',
+        alignment: AlignmentType.LEFT,
+        tabStops: isPrintMode
+          ? [{ type: TabStopType.RIGHT, position: safeTabPosTwips, leader: LeaderType.DOT }]
+          : undefined,
+        children: [
+          new InternalHyperlink({
+            anchor: rec.anchor,
+            children: linkChildren,
+          }),
+        ],
+      })
+    );
+  }
+
+  const romanFrontChildren: FileChild[] = [
+    ...romanBeforeToc,
+    ...tocSectionChildren,
+    ...romanAfterToc,
+  ];
+
+  // Strict 6" x 9" Print Geometry (No Bleed, Mirror Margins):
+  // Paperback: 0.75" left (1080) + 0.25" gutter (360) = 1.00" inside (>= 0.625"/0.75"); 0.625" outer (900)
+  // Hardcover: 0.75" left (1080) + 0.30" gutter (432) = 1.05" inside (>= 0.625"/0.75" max); 0.625" outer (900)
+  const bookPageMargin = {
+    top: 1080,
+    bottom: 1080,
+    left: 1080,
+    right: 900,
+    gutter: isHardcover ? 432 : 360,
+    header: 576,
+    footer: 576,
+  };
+  const bookPageSize = { width: 8640, height: 12960 };
+
+  const makeHeader = (text: string, align: (typeof AlignmentType)[keyof typeof AlignmentType]) =>
+    new Header({
+      children: [
+        new Paragraph({
+          alignment: align,
+          children: [
+            new TextRun({
+              text,
+              size: 16,
+              font: 'Georgia',
+              color: '78716C',
+            }),
+          ],
+        }),
+      ],
+    });
+
+  const makeFooter = (showPageNum: boolean) =>
+    new Footer({
+      children: showPageNum
+        ? [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [
+                new TextRun({ children: [PageNumber.CURRENT], size: 17, font: 'Georgia', color: '57534E' }),
+              ],
+            }),
+          ]
+        : [new Paragraph({ children: [] })],
+    });
+
   const doc = new Document({
-    creator: 'Antosh Madappa Dyade, Maheshwari Antosh Dyade, Mr. Krishan Antosh Dyade',
+    creator: 'Mr. Antosh Madappa Dyade, Mrs. Maheshwari Antosh Dyade, Mr. Krishan Antosh Dyade',
     title: BOOK_META.title,
     description: BOOK_META.subtitle,
+    styles: buildBookDocumentStyles(),
+    evenAndOddHeaderAndFooters: true,
+    features: {
+      updateFields: true,
+    },
     sections: [
+      // Section 1: Unnumbered Preliminaries (Title, Copyright, Declaration, Dedication)
       {
         properties: {
           page: {
-            size: { width: 8640, height: 12960 },
-            margin: {
-              top: 1080,
-              bottom: 1080,
-              left: 1080,
-              right: 900,
-              gutter: 240,
+            size: bookPageSize,
+            margin: bookPageMargin,
+          },
+        },
+        headers: {
+          default: makeHeader('', AlignmentType.RIGHT),
+          even: makeHeader('', AlignmentType.LEFT),
+        },
+        footers: {
+          default: makeFooter(false),
+          even: makeFooter(false),
+        },
+        children: prelimChildren,
+      },
+      // Section 2: Front Matter Continuation with Lowercase Roman Numerals (i, ii, iii...)
+      {
+        properties: {
+          type: SectionType.NEXT_PAGE,
+          page: {
+            size: bookPageSize,
+            margin: bookPageMargin,
+            pageNumbers: {
+              start: 1,
+              formatType: NumberFormat.LOWER_ROMAN,
             },
           },
         },
         headers: {
-          default: new Header({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.RIGHT,
-                children: [
-                  new TextRun({
-                    text: 'Guardians of the Ledger  ·  First Edition, 2026',
-                    size: 16,
-                    font: 'Georgia',
-                    color: '78716C',
-                  }),
-                ],
-              }),
-            ],
-          }),
+          default: makeHeader('Guardians of the Ledger  ·  Front Matter', AlignmentType.RIGHT),
+          even: makeHeader('Mr. Antosh Madappa Dyade et al.', AlignmentType.LEFT),
         },
         footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                children: [
-                  new TextRun({ text: 'Page ', size: 16, font: 'Georgia', color: '78716C' }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, font: 'Georgia', color: '78716C' }),
-                ],
-              }),
-            ],
-          }),
+          default: makeFooter(true),
+          even: makeFooter(true),
         },
-        children,
+        children: romanFrontChildren,
+      },
+      // Section 3: Body Matter Restarting at Arabic Page 1 (Chapters 1-10, Appendices A-B, Glossary, Bibliography)
+      {
+        properties: {
+          type: SectionType.NEXT_PAGE,
+          titlePage: true,
+          page: {
+            size: bookPageSize,
+            margin: bookPageMargin,
+            pageNumbers: {
+              start: 1,
+              formatType: NumberFormat.DECIMAL,
+            },
+          },
+        },
+        headers: {
+          first: makeHeader('', AlignmentType.RIGHT),
+          even: makeHeader('Mr. Antosh Madappa Dyade et al.', AlignmentType.LEFT),
+          default: makeHeader('Guardians of the Ledger  ·  First Edition, 2026', AlignmentType.RIGHT),
+        },
+        footers: {
+          first: makeFooter(true),
+          even: makeFooter(true),
+          default: makeFooter(true),
+        },
+        children: bodyChildren,
       },
     ],
   });
+
+  // Inject <w:mirrorMargins/> into word/settings.xml for recto/verso spine binding
+  const settingsRoot = (doc.Settings as unknown as { root: XmlComponent[] }).root;
+  if (Array.isArray(settingsRoot) && settingsRoot.length >= 2) {
+    settingsRoot.splice(2, 0, new BuilderElement({ name: 'w:mirrorMargins' }));
+  }
 
   return Packer.toBlob(doc);
 }

@@ -89,7 +89,7 @@ export const DEEP_LABS_PART_2: Record<number, BookSection[]> = {
       heading: '10.11 Synthesis Lab: Complete End-to-End Capstone Checklist & Real-World Governance',
       subsections: [
         {
-          heading: 'From Classroom Notebook to Amazon-Ready Knowledge & Open-Source Impact',
+          heading: 'From Classroom Notebook to Production Knowledge & Open-Source Impact',
           body: [
             'As you conclude this 10-chapter journey from zero blockchain vocabulary to Graph Neural Networks and real-time mempool defense, verify that you can confidently explain and execute all **Five Pillars of Blockchain Anomaly Guardianship**:',
             '1. **Protocol Literacy (Part I):** Explaining UTXO change vs. Account nonces, SHA-256 avalanche linking, Proof-of-Work vs. Proof-of-Stake slashing finality, and AMM $x \\cdot y = k$ flash-loan price distortion.',

@@ -9,21 +9,21 @@ export const BOOK_META = {
   title: 'Guardians of the Ledger',
   subtitle: 'A Beginner’s Guide to Anomalous Transaction Detection in Blockchain Systems',
   authors: [
-    'Antosh Madappa Dyade¹*',
-    'Maheshwari Antosh Dyade²',
+    'Mr. Antosh Madappa Dyade¹*',
+    'Mrs. Maheshwari Antosh Dyade²',
     'Mr. Krishan Antosh Dyade³',
   ],
   authorAffiliations: [
     {
       marker: '1*',
-      name: 'Antosh Madappa Dyade',
+      name: 'Mr. Antosh Madappa Dyade',
       role: 'Assistant Professor (Corresponding Author)',
       affiliation: 'Shri Vithal Education & Research Institute, College of Engineering, Pandharpur, Maharashtra, India',
       email: 'amd@dyade.in',
     },
     {
       marker: '2',
-      name: 'Maheshwari Antosh Dyade',
+      name: 'Mrs. Maheshwari Antosh Dyade',
       role: 'Assistant Professor',
       affiliation: 'Shri Vithal Education & Research Institute, College of Engineering, Pandharpur, Maharashtra, India',
     },
@@ -35,37 +35,37 @@ export const BOOK_META = {
     },
   ],
   edition: 'First Edition, 2026',
-  isbn: 'Assigned via Amazon KDP / Print & Kindle Digital Edition Record (2026)',
+  isbn: 'First Academic Print & Digital Edition (2026)',
   publisher: 'Dyade Academic Press',
-  trimSize: '6" × 9" Standard Amazon KDP Paperback & Textbook Format',
+  trimSize: '6" × 9" Standard Academic Textbook Format (15.24 × 22.86 cm)',
   targetAudience:
     'Absolute beginners, undergraduate students, educators, cybersecurity newcomers, and interdisciplinary learners with zero prior background in blockchain or machine learning.',
 };
 
 export const FRONT_MATTER_EXTENDED = {
-  copyright: `Copyright © 2026 by Antosh Madappa Dyade¹*, Maheshwari Antosh Dyade², and Mr. Krishan Antosh Dyade³.
+  copyright: `Copyright © 2026 by Mr. Antosh Madappa Dyade¹*, Mrs. Maheshwari Antosh Dyade², and Mr. Krishan Antosh Dyade³.
 
 All rights reserved. No part of this publication may be reproduced, distributed, or transmitted in any form or by any means, including photocopying, recording, or other electronic or mechanical methods, without the prior written permission of the authors and publisher, except in the case of brief quotations embodied in critical reviews, classroom instruction, and certain other noncommercial uses permitted by copyright law.
 
 **Authors & Affiliations:**
-- **Antosh Madappa Dyade¹*** — Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur (Corresponding Author: amd@dyade.in)
-- **Maheshwari Antosh Dyade²** — Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur
+- **Mr. Antosh Madappa Dyade¹*** — Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur (Corresponding Author: amd@dyade.in)
+- **Mrs. Maheshwari Antosh Dyade²** — Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur
 - **Mr. Krishan Antosh Dyade³** — Student, Karnataka Public School, Aurad(B)
 
 **First Edition: 2026**
 **Paperback Trim Format:** 6" × 9" (15.24 cm × 22.86 cm) Standard Textbook Layout
-**Edition Record:** Print-on-Demand Paperback & Kindle Digital Academic Edition
+**Edition Record:** Print Paperback & Digital Academic Textbook Edition
 
 **Academic & Educational Disclaimer:** This textbook is written strictly for educational, academic research, and defensive cybersecurity purposes. All real-world cryptocurrency incidents, smart contract exploits, wallet addresses, and blockchain forensic case studies discussed in this volume are derived from publicly available ledger records and peer-reviewed academic literature. The Python laboratories and machine learning architectures in this textbook are intended solely for defensive anomaly detection, financial forensics education, and reproducible academic study. Neither the authors nor the publisher assume responsibility for financial, legal, or operational decisions made using the methodologies described herein.`,
-  declaration: `We, the undersigned authors—**Antosh Madappa Dyade¹*** (Corresponding Author; Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), **Maheshwari Antosh Dyade²** (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), and **Mr. Krishan Antosh Dyade³** (Student, Karnataka Public School, Aurad(B))—hereby formally declare the following regarding this textbook manuscript titled *Guardians of the Ledger: A Beginner’s Guide to Anomalous Transaction Detection in Blockchain Systems* (First Edition, 2026):
+  declaration: `We, the undersigned authors—**Mr. Antosh Madappa Dyade¹*** (Corresponding Author; Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), **Mrs. Maheshwari Antosh Dyade²** (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), and **Mr. Krishan Antosh Dyade³** (Student, Karnataka Public School, Aurad(B))—hereby formally declare the following regarding this textbook manuscript titled *Guardians of the Ledger: A Beginner’s Guide to Anomalous Transaction Detection in Blockchain Systems* (First Edition, 2026):
 
-1. **Authorship & Institutional Attribution:** Every chapter, pedagogical analogy, mathematical walkthrough, Python laboratory, and analytical synthesis in this volume is the original collaborative work of the three named authors listed above. Antosh Madappa Dyade serves as the first and corresponding author responsible for editorial integrity, technical review, and publication correspondence.
+1. **Authorship & Institutional Attribution:** Every chapter, pedagogical analogy, mathematical walkthrough, Python laboratory, and analytical synthesis in this volume is the original collaborative work of the three named authors listed above. Mr. Antosh Madappa Dyade serves as the first and corresponding author responsible for editorial integrity, technical review, and publication correspondence.
 2. **Originality & Academic Citation Integrity:** This manuscript has not been previously published in whole or submitted elsewhere under conflicting copyright terms. All foundational concepts, datasets, metrics, and findings from peer-reviewed IEEE, ACM, Springer, USENIX, and NeurIPS literature are faithfully summarized in beginner-accessible language and transparently cited in both chapter references and the Master Bibliography.
 3. **Ethical Research & Defensive Cybersecurity Scope:** All transaction tracing examples, smart contract vulnerability analyses, and machine learning anomaly detection scripts are created exclusively for educational instruction, academic scholarship, and lawful defensive cybersecurity applications. No private wallet keys, confidential personal data, or offensive exploitation tools are included.
 4. **Approval & Conflict-of-Interest Disclosure:** All listed authors have reviewed and approved the final submission-ready manuscript, affirm full accountability for its academic accuracy, and declare zero undisclosed financial or institutional conflicts of interest.
-5. **Memorial Tribute Affirmation:** This First Edition is respectfully dedicated in loving memory of Late Shri **Mahadevppa Kallappa Dyade**, father of the corresponding author, whose enduring values of humility, discipline, and dedication to learning inspired the completion of this book.`,
+5. **Memorial Tribute Affirmation:** This First Edition is respectfully dedicated in loving memory of Late Shri **Mahadappa Kallappa Dyade**, father of the corresponding author, whose enduring values of humility, discipline, and dedication to learning inspired the completion of this book.`,
   dedication: `In Loving Memory of My Beloved Father,
-**Late Shri Mahadevppa Kallappa Dyade**
+**Late Shri Mahadappa Kallappa Dyade**
 *(Forever Remembered, Forever Guided by Your Light)*
 
 Though he is no longer with us in person, his wisdom, integrity, quiet strength, sacrifices, and unwavering belief in the transformative power of education live on in every page of this book.
@@ -78,14 +78,14 @@ We express our sincere gratitude to the leadership, faculty colleagues, and stud
 Finally, we thank the global open-source and academic research communities behind Bitcoin, Ethereum, scikit-learn, PyTorch Geometric, Elliptic, and XBlock for making public datasets and reproducible tools freely accessible to learners around the world.`,
   authors: [
     {
-      name: 'Antosh Madappa Dyade¹* (Corresponding Author)',
+      name: 'Mr. Antosh Madappa Dyade¹* (Corresponding Author)',
       affiliation: 'Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur',
-      bio: `Antosh Madappa Dyade serves as Assistant Professor at Shri Vithal Education & Research Institute, College of Engineering, Pandharpur. As a technology researcher, educator, and systems architect specializing in distributed ledger infrastructure, financial data forensics, and applied artificial intelligence, his work focuses on demystifying cryptographic protocols and machine learning pipelines for undergraduate learners and industry newcomers. He leads curriculum and research initiatives in secure decentralized systems, transaction graph analysis, and reproducible data science (Correspondence: amd@dyade.in).`,
+      bio: `Mr. Antosh Madappa Dyade serves as Assistant Professor at Shri Vithal Education & Research Institute, College of Engineering, Pandharpur. As a technology researcher, educator, and systems architect specializing in distributed ledger infrastructure, financial data forensics, and applied artificial intelligence, his work focuses on demystifying cryptographic protocols and machine learning pipelines for undergraduate learners and industry newcomers. He leads curriculum and research initiatives in secure decentralized systems, transaction graph analysis, and reproducible data science (Correspondence: amd@dyade.in).`,
     },
     {
-      name: 'Maheshwari Antosh Dyade²',
+      name: 'Mrs. Maheshwari Antosh Dyade²',
       affiliation: 'Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur',
-      bio: `Maheshwari Antosh Dyade serves as Assistant Professor at Shri Vithal Education & Research Institute, College of Engineering, Pandharpur. She is a researcher and technical educator specializing in data analytics, algorithmic anomaly detection, and educational pedagogy for emerging technologies. Her research examines how everyday visual analogies, structured graph representations, and interpretable machine learning models empower non-specialists to understand financial security and cyber-threat intelligence while preserving rigorous technical accuracy.`,
+      bio: `Mrs. Maheshwari Antosh Dyade serves as Assistant Professor at Shri Vithal Education & Research Institute, College of Engineering, Pandharpur. She is a researcher and technical educator specializing in data analytics, algorithmic anomaly detection, and educational pedagogy for emerging technologies. Her research examines how everyday visual analogies, structured graph representations, and interpretable machine learning models empower non-specialists to understand financial security and cyber-threat intelligence while preserving rigorous technical accuracy.`,
     },
     {
       name: 'Mr. Krishan Antosh Dyade³',
@@ -123,7 +123,7 @@ export const TABLE_OF_CONTENTS: TocEntry[] = [
     sections: [
       'Title Page & Copyright Disclaimer',
       'Authors’ Declaration Statement',
-      'Dedication (In Loving Memory of Late Mahadevppa Kallappa Dyade)',
+      'Dedication (In Loving Memory of Late Mahadappa Kallappa Dyade)',
       'Acknowledgments & About the Authors',
       'Preface: How Beginners Should Read This Book',
       'Zero-Prerequisite Primer: Bits, Averages, Corkboard Graphs & Functions',
@@ -267,11 +267,10 @@ export const TABLE_OF_CONTENTS: TocEntry[] = [
   },
   {
     number: 'Back Matter',
-    title: 'Appendices, Publishing Guide, Glossary & Bibliography',
+    title: 'Appendices, Glossary & Bibliography',
     sections: [
       'Appendix A: Master Compendium of 54 Seminal Research Papers on Blockchain Anomaly Detection',
       'Appendix B: Beginner’s Step-by-Step Python Code Walkthrough for Detecting Anomalous Transactions',
-      'Appendix C: Zero-Cost Amazon KDP Publishing & Formatting Guide (Make Available Globally for Free)',
       'Comprehensive Glossary of Terms (A to Z)',
       'Master Bibliography',
     ],
@@ -283,8 +282,8 @@ export const FRONT_MATTER_MARKDOWN = `# Guardians of the Ledger
 ## A Beginner’s Guide to Anomalous Transaction Detection in Blockchain Systems
 
 **Authors:**  
-1. **Antosh Madappa Dyade¹\*** — *Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur* (Corresponding Author: amd@dyade.in)  
-2. **Maheshwari Antosh Dyade²** — *Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur*  
+1. **Mr. Antosh Madappa Dyade¹\*** — *Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur* (Corresponding Author: amd@dyade.in)  
+2. **Mrs. Maheshwari Antosh Dyade²** — *Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur*  
 3. **Mr. Krishan Antosh Dyade³** — *Student, Karnataka Public School, Aurad(B)*  
 
 **Edition:** First Edition, 2026  

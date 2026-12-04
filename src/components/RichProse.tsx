@@ -29,50 +29,120 @@ function InlineKatex({ tex, display = false }: { tex: string; display?: boolean 
  * Safely renders lightweight inline Markdown formatting (**bold**, *italic*, `code`, $math$)
  * using React elements and KaTeX DOM rendering (no raw HTML injection).
  */
+export function isMathExpressionInner(inner: string): boolean {
+  if (!inner || /^\s|\s$/.test(inner)) return false;
+  if (/[*`"\n\r“”]/.test(inner)) return false;
+  if (/^\d/.test(inner)) {
+    const looksPureCurrency =
+      /^\d[\d,]*(?:\.\d+)?(?:\s*(?:million|billion|thousand|[MBKk])\b)?(?:\s+[A-Za-z(±–-]|$)/.test(inner) &&
+      !/[\\^_=<>]/.test(inner);
+    if (looksPureCurrency) return false;
+    if (!/[\\^_=<>±×÷/]|\d[a-zA-Z]/.test(inner)) return false;
+  }
+  const strippedLatex = inner.replace(/\\(?:text|mathbf|mathrm)\{[^}]*\}/g, '');
+  if (
+    /\b(?:and|or|to|from|for|with|the|your|our|each|into|per|plus|minus|list|price|fee|bill|note|coin|reward|transfer|exchange|airdrop|loan|profit|loss|losses|cost|worth|value|average|remains?)\b/i.test(
+      strippedLatex
+    )
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export function renderInlineProse(text: string): React.ReactNode[] {
   const tokens: React.ReactNode[] = [];
-  const pattern = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*|\$\$[^$]+\$\$|\$[^$]+\$)/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
+  let i = 0;
+  let plainStart = 0;
   let keyCounter = 0;
 
-  while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      tokens.push(text.slice(lastIndex, match.index));
+  const flushPlain = (end: number) => {
+    if (end > plainStart) {
+      tokens.push(text.slice(plainStart, end));
     }
-    const raw = match[0];
-    if (raw.startsWith('**') && raw.endsWith('**')) {
-      tokens.push(
-        <strong key={keyCounter++} className="font-semibold text-ink">
-          {renderInlineProse(raw.slice(2, -2))}
-        </strong>
-      );
-    } else if (raw.startsWith('`') && raw.endsWith('`')) {
-      tokens.push(
-        <code
-          key={keyCounter++}
-          className="font-mono text-[0.875em] px-1.5 py-0.5 bg-limestone border border-parchment rounded text-ink"
-        >
-          {raw.slice(1, -1)}
-        </code>
-      );
-    } else if (raw.startsWith('$$') && raw.endsWith('$$')) {
-      tokens.push(<InlineKatex key={keyCounter++} tex={raw.slice(2, -2)} display />);
-    } else if (raw.startsWith('$') && raw.endsWith('$')) {
-      tokens.push(<InlineKatex key={keyCounter++} tex={raw.slice(1, -1)} />);
-    } else if (raw.startsWith('*') && raw.endsWith('*')) {
-      tokens.push(
-        <em key={keyCounter++} className="italic">
-          {renderInlineProse(raw.slice(1, -1))}
-        </em>
-      );
+  };
+
+  while (i < text.length) {
+    if (text.startsWith('**', i)) {
+      const close = text.indexOf('**', i + 2);
+      if (close !== -1) {
+        flushPlain(i);
+        tokens.push(
+          <strong key={keyCounter++} className="font-semibold text-ink">
+            {renderInlineProse(text.slice(i + 2, close))}
+          </strong>
+        );
+        i = close + 2;
+        plainStart = i;
+        continue;
+      }
     }
-    lastIndex = pattern.lastIndex;
+
+    if (text[i] === '`') {
+      const close = text.indexOf('`', i + 1);
+      if (close !== -1) {
+        flushPlain(i);
+        tokens.push(
+          <code
+            key={keyCounter++}
+            className="font-mono text-[0.875em] px-1.5 py-0.5 bg-limestone border border-parchment rounded text-ink"
+          >
+            {text.slice(i + 1, close)}
+          </code>
+        );
+        i = close + 1;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    if (text.startsWith('$$', i)) {
+      const close = text.indexOf('$$', i + 2);
+      if (close !== -1) {
+        flushPlain(i);
+        tokens.push(<InlineKatex key={keyCounter++} tex={text.slice(i + 2, close)} display />);
+        i = close + 2;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    if (text[i] === '$') {
+      const close = text.indexOf('$', i + 1);
+      if (close !== -1) {
+        const inner = text.slice(i + 1, close);
+        if (isMathExpressionInner(inner)) {
+          flushPlain(i);
+          tokens.push(<InlineKatex key={keyCounter++} tex={inner} />);
+          i = close + 1;
+          plainStart = i;
+          continue;
+        }
+      }
+      // Literal currency '$' — skip past it cleanly
+      i += 1;
+      continue;
+    }
+
+    if (text[i] === '*' && !text.startsWith('**', i)) {
+      const close = text.indexOf('*', i + 1);
+      if (close !== -1 && close > i + 1) {
+        flushPlain(i);
+        tokens.push(
+          <em key={keyCounter++} className="italic">
+            {renderInlineProse(text.slice(i + 1, close))}
+          </em>
+        );
+        i = close + 1;
+        plainStart = i;
+        continue;
+      }
+    }
+
+    i += 1;
   }
 
-  if (lastIndex < text.length) {
-    tokens.push(text.slice(lastIndex));
-  }
+  flushPlain(text.length);
   return tokens;
 }
 
@@ -98,7 +168,7 @@ export default function RichProse({
           return (
             <p
               key={idx}
-              className={`text-[17px] leading-[1.75] text-ink ${
+              className={`text-[17px] leading-[1.75] text-ink text-justify ${
                 dropCap && idx === 0
                   ? 'first-letter:text-5xl first-letter:font-display first-letter:font-semibold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-lapis'
                   : ''
@@ -144,7 +214,7 @@ export default function RichProse({
                 return (
                   <ul
                     key={gIdx}
-                    className="list-disc pl-6 space-y-2 text-[17px] leading-[1.75] text-ink"
+                    className="list-disc pl-6 space-y-2 text-[17px] leading-[1.75] text-ink text-justify"
                   >
                     {grp.items.map((item, iIdx) => (
                       <li key={iIdx}>{renderInlineProse(item)}</li>
@@ -156,7 +226,7 @@ export default function RichProse({
                 return (
                   <ol
                     key={gIdx}
-                    className="list-decimal pl-6 space-y-2 text-[17px] leading-[1.75] text-ink"
+                    className="list-decimal pl-6 space-y-2 text-[17px] leading-[1.75] text-ink text-justify"
                   >
                     {grp.items.map((item, iIdx) => (
                       <li key={iIdx}>{renderInlineProse(item)}</li>
@@ -167,7 +237,7 @@ export default function RichProse({
               return (
                 <p
                   key={gIdx}
-                  className={`text-[17px] leading-[1.75] text-ink ${
+                  className={`text-[17px] leading-[1.75] text-ink text-justify ${
                     dropCap && idx === 0 && gIdx === 0
                       ? 'first-letter:text-5xl first-letter:font-display first-letter:font-semibold first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:text-lapis'
                       : ''

@@ -7,28 +7,28 @@ export interface PublishingStep {
 }
 
 export const AMAZON_KDP_PUBLISHING_GUIDE = {
-  title: 'Appendix C: Complete Zero-Cost Publishing Guide — How to Publish This Book on Amazon for Free ($0 Upfront)',
+  title: 'Zero-Cost Publishing & Upload Guide — How to Publish This Book Globally for Free ($0 Upfront)',
   subtitle:
-    'A step-by-step roadmap for authors Antosh Madappa Dyade¹* (Assistant Professor, SVERI’s College of Engineering, Pandharpur), Maheshwari Antosh Dyade² (Assistant Professor, SVERI’s College of Engineering, Pandharpur), and Mr. Krishan Antosh Dyade³ (Student, Karnataka Public School, Aurad(B)) to publish Paperback and Kindle eBook editions globally on Amazon with $0 publishing fees.',
+    'A separate companion publishing manual for authors Mr. Antosh Madappa Dyade¹* (Assistant Professor, SVERI’s College of Engineering, Pandharpur), Mrs. Maheshwari Antosh Dyade² (Assistant Professor, SVERI’s College of Engineering, Pandharpur), and Mr. Krishan Antosh Dyade³ (Student, Karnataka Public School, Aurad(B)). Note: This guide is kept strictly outside the book manuscript and exported as its own separate .docx file.',
   overview: `You do **not** need to pay vanity publishers, literary agents, or printing houses thousands of dollars to publish a 300+ page technical textbook and sell it worldwide on Amazon.com, Amazon.in, Amazon.co.uk, and Amazon.de. Using **Amazon Kindle Direct Publishing (KDP)**, publishing both a physical **Print-on-Demand Paperback** and a **Kindle eBook** costs **exactly $0 / ₹0 upfront**. Amazon prints each physical book *only when a customer orders one*, deducts the base printing cost from the customer’s payment, and deposits your royalty straight into your bank account.`,
   whyZeroCostTable: [
     { item: 'KDP Account Registration & Global Listing', cost: '$0 (Free)', notes: 'Available worldwide using your Amazon account + bank details.' },
     { item: 'Free Amazon ISBN-13 for Paperback', cost: '$0 (Free)', notes: 'KDP assigns a free official 13-digit ISBN automatically at step 2.' },
     { item: 'Print-on-Demand Manufacturing', cost: '$0 upfront', notes: 'Zero inventory, zero warehouse storage, zero minimum copies.' },
-    { item: 'Kindle eBook Publishing & Distribution', cost: '$0 (Free)', notes: 'Instant global availability on Kindle devices, phones, and tablets.' },
+    { item: 'Kindle eBook Publishing & Distribution', cost: '$0 (Free)', notes: 'Upload the ready-made .epub (or eBook .docx) for instant global Kindle availability.' },
     { item: 'Online Previewer & Automated Print Check', cost: '$0 (Free)', notes: 'Verifies 6" × 9" margins, 300 DPI images, and font embedding.' },
   ],
   steps: [
     {
       stepNumber: 1,
-      title: 'Prepare Your Print-Ready .DOCX Manuscript (Already Configured in This App!)',
+      title: 'Download Your Submission-Ready .DOCX & .EPUB Book Files (From the Code Section)',
       cost: '$0',
       summary:
-        'Amazon KDP expects a properly sized Word (.docx) or PDF interior. Our Export .docx button and Python builder pre-format your entire 300+ page book to Amazon KDP’s most popular 6" × 9" academic trim size with embedded high-resolution figures and native Equation Editor math.',
+        'Amazon KDP expects a properly formatted Word (.docx) or PDF interior for Paperback and an EPUB (.epub) or Word (.docx) with a recognized Title and clickable Table of Contents for Kindle eBooks. Both your Print Paperback (.docx), eBook (.docx), and ready-to-upload EPUB (.epub) exclude all upload instructions and have full justification enabled.',
       checklist: [
-        'Click "Export .docx" in the top bar (or run generate_guardians_book.py in the Code Section) to download Guardians_of_the_Ledger_Complete_2026.docx.',
-        'Open the .docx file in Microsoft Word (or LibreOffice Writer) once to verify the Table of Contents page numbers: click References → Update Table (or press Ctrl+A then F9).',
-        'Verify Trim Size is 6" × 9" (Layout → Size → 6" × 9") and export a print-ready PDF via File → Save As → PDF ("Best for printing" / embed all fonts) for Paperback upload, OR upload the .docx directly for both Kindle eBook and Paperback.',
+        'In the Code Section (or top bar), download Guardians_of_the_Ledger_Complete_2026.docx (Paperback 6" × 9") and Guardians_of_the_Ledger_Complete_2026.epub (ready-to-upload eBook with NCX + EPUB 3 Nav TOC).',
+        'Both files automatically format the book Title style, clickable custom Word TOC (with "toc" bookmark), 6" × 9" mirror margins with 0.95" inside gutter, Roman (i, ii…) and Arabic (1, 2…) numbering, 300-DPI figures, and native Equation Editor math.',
+        'For Paperback, upload the .docx directly (or save as PDF from Word with fonts embedded); for Kindle eBook, upload the generated .epub (recommended) or eBook .docx directly.',
       ],
     },
     {
@@ -52,7 +52,7 @@ export const AMAZON_KDP_PUBLISHING_GUIDE = {
       checklist: [
         'Book Title: Guardians of the Ledger',
         'Subtitle: A Beginner’s Guide to Anomalous Transaction Detection in Blockchain Systems',
-        'Primary Author (Corresponding): Antosh Madappa Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur) · Co-Authors: Maheshwari Antosh Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), Mr. Krishan Antosh Dyade (Student, Karnataka Public School, Aurad(B))',
+        'Primary Author (Corresponding): Mr. Antosh Madappa Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur) · Co-Authors: Mrs. Maheshwari Antosh Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), Mr. Krishan Antosh Dyade (Student, Karnataka Public School, Aurad(B))',
         'Categories: Choose "Computers & Technology → Security & Encryption" and "Computers & Technology → Machine Learning / Blockchain".',
         'Keywords (7 slots): blockchain anomaly detection, cryptocurrency fraud AI, machine learning for beginners, graph neural networks bitcoin, isolation forest python, web3 security forensics, ethereum scam detection.',
       ],
@@ -103,10 +103,11 @@ export const AMAZON_KDP_PUBLISHING_GUIDE = {
     },
   ],
   kdpPrintSpecs: [
-    { spec: 'Recommended Trim Size', value: '6" × 9" (15.24 × 22.86 cm) — Standard Academic Textbook' },
+    { spec: 'Recommended Trim Size (G200645680)', value: '6" × 9" (15.24 × 22.86 cm), No Bleed — Standard Academic Textbook' },
     { spec: 'Page Count Range', value: '300–350 Printed Pages (Pre-configured in .docx Export)' },
-    { spec: 'Top / Bottom / Outer Margin', value: '0.75 in top & bottom, 0.625 in outer (Exceeds 0.25" minimum)' },
-    { spec: 'Inner Binding Gutter Margin', value: '0.90 in total inner clearance (Matches KDP 300–400 page rule)' },
+    { spec: 'Top / Bottom / Outer Margin', value: '0.75 in top & bottom, 0.625 in outer (Exceeds 0.25" G200645680 minimum)' },
+    { spec: 'Mirror Margins & Inside Gutter', value: '0.95 in total inside clearance (0.75" left + 0.20" gutter; exceeds 0.625" KDP rule for 301–500 pp)' },
+    { spec: 'Section Numbering & Headers', value: 'Sec 1 unnumbered (Title/Copyright/Declaration/Dedication) → Sec 2 Roman (i, ii…) → Sec 3 Arabic (1, 2…) with odd/even headers' },
     { spec: 'Paper & Ink Cost Option', value: 'White Paper, Black & White Interior (~$4.85 print fee deducted per sale, $0 upfront)' },
     { spec: 'Approx. 320-Page Spine Width', value: '0.72 inches (320 × 0.002252") — Auto-calculated by KDP Cover Creator!' },
   ],
@@ -114,7 +115,7 @@ export const AMAZON_KDP_PUBLISHING_GUIDE = {
 
 Written in clear, everyday English for complete beginners with ZERO prior background in blockchain or machine learning, Guardians of the Ledger takes you step by step from Bitcoin basics all the way to cutting-edge Graph Neural Networks and real-time mempool defense.
 
-Inside this comprehensive 300+ page First Edition by Antosh Madappa Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), Maheshwari Antosh Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), and Mr. Krishan Antosh Dyade (Student, Karnataka Public School, Aurad(B)), you will discover:
+Inside this comprehensive 300+ page First Edition by Mr. Antosh Madappa Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), Mrs. Maheshwari Antosh Dyade (Assistant Professor, Shri Vithal Education & Research Institute, College of Engineering, Pandharpur), and Mr. Krishan Antosh Dyade (Student, Karnataka Public School, Aurad(B)), you will discover:
 - Plain-English analogies before every technical topic (village ledgers, corkboard graphs, fruit-stand AMMs, and car odometers)
 - Complete 10-chapter curriculum covering Bitcoin UTXO vs. Ethereum Accounts, DeFi Flash Loans, Elliptic/BitcoinHeist datasets, Isolation Forests, XGBoost, Autoencoders, Graph Neural Networks, and Topological Data Analysis
 - Worked hand calculations, self-study Review Questions & Answer Keys in every chapter

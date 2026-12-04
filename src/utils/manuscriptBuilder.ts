@@ -7,7 +7,6 @@ import {
   APPENDIX_B_WALKTHROUGH_STEPS,
   APPENDIX_B_SETUP_GUIDE,
 } from '../data/appendixCode';
-import { AMAZON_KDP_PUBLISHING_GUIDE } from '../data/appendixPublishing';
 import { GLOSSARY_TERMS, MASTER_BIBLIOGRAPHY } from '../data/glossaryAndBib';
 
 export function buildAllChaptersMarkdown(): string {
@@ -175,45 +174,6 @@ export function buildBackMatterMarkdown(): string {
   lines.push('');
   for (const ex of APPENDIX_B_SETUP_GUIDE.studentExercises) {
     lines.push(`* **${ex.exercise}:** ${ex.prompt}`);
-  }
-  lines.push('');
-
-  lines.push(`## ${AMAZON_KDP_PUBLISHING_GUIDE.title}`);
-  lines.push('');
-  lines.push(`*${AMAZON_KDP_PUBLISHING_GUIDE.subtitle}*`);
-  lines.push('');
-  lines.push(AMAZON_KDP_PUBLISHING_GUIDE.overview);
-  lines.push('');
-  lines.push('| Item | Cost | Notes |');
-  lines.push('| --- | --- | --- |');
-  for (const row of AMAZON_KDP_PUBLISHING_GUIDE.whyZeroCostTable) {
-    lines.push(`| ${row.item} | ${row.cost} | ${row.notes} |`);
-  }
-  lines.push('');
-  for (const step of AMAZON_KDP_PUBLISHING_GUIDE.steps) {
-    lines.push(`### Step ${step.stepNumber}: ${step.title} (${step.cost})`);
-    lines.push('');
-    lines.push(step.summary);
-    lines.push('');
-    for (const chk of step.checklist) {
-      lines.push(`* ${chk}`);
-    }
-    lines.push('');
-  }
-  lines.push('### Amazon KDP 6" × 9" Print Specifications');
-  lines.push('');
-  for (const sp of AMAZON_KDP_PUBLISHING_GUIDE.kdpPrintSpecs) {
-    lines.push(`* **${sp.spec}:** ${sp.value}`);
-  }
-  lines.push('');
-  lines.push('### Ready-to-Use Amazon Listing Blurb');
-  lines.push('');
-  lines.push(AMAZON_KDP_PUBLISHING_GUIDE.amazonListingBlurb);
-  lines.push('');
-  lines.push('### Additional Zero-Cost Global Distribution Channels');
-  lines.push('');
-  for (const ch of AMAZON_KDP_PUBLISHING_GUIDE.additionalFreeChannels) {
-    lines.push(`* **${ch.platform} (${ch.cost}):** ${ch.benefit}`);
   }
   lines.push('');
 
