@@ -10,11 +10,17 @@ import {
   ChevronUp,
   BookOpen,
 } from 'lucide-react';
-import { BOOK_META, TABLE_OF_CONTENTS } from './data/frontMatter';
+import { BOOK_META, FRONT_MATTER_EXTENDED, TABLE_OF_CONTENTS } from './data/frontMatter';
 import { ALL_CHAPTERS } from './data/allChapters';
 import { BOOK_IMAGES } from './data/bookTypes';
 import { APPENDIX_A_PAPERS, type ResearchPaperRow } from './data/appendixPapers';
-import { APPENDIX_B_PYTHON_CODE, APPENDIX_B_WALKTHROUGH_STEPS } from './data/appendixCode';
+import { APPENDIX_A_BEGINNER_GUIDE } from './data/appendixABeginnerGuide';
+import {
+  APPENDIX_B_PYTHON_CODE,
+  APPENDIX_B_SETUP_GUIDE,
+  APPENDIX_B_WALKTHROUGH_STEPS,
+} from './data/appendixCode';
+import { AMAZON_KDP_PUBLISHING_GUIDE } from './data/appendixPublishing';
 import { PYTHON_DOCX_GENERATOR_SCRIPT } from './data/pythonDocxCode';
 import { GLOSSARY_TERMS, MASTER_BIBLIOGRAPHY } from './data/glossaryAndBib';
 import {
@@ -31,7 +37,7 @@ import MathEquationBox from './components/MathEquationBox';
 import RichProse, { renderInlineProse } from './components/RichProse';
 import { SYNTHETIC_CHAPTER_CHARTS } from './utils/chapterChartRenderer';
 
-type ViewSection = 'front-matter' | 'chapters' | 'appendix-a' | 'code-section' | 'glossary';
+type ViewSection = 'front-matter' | 'chapters' | 'appendix-a' | 'code-section' | 'glossary' | 'publishing';
 
 type PlatformFilter = 'All' | ResearchPaperRow['platform'];
 
@@ -43,6 +49,7 @@ export default function App() {
 
   const [copiedMd, setCopiedMd] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedBlurb, setCopiedBlurb] = useState(false);
   const [codeTab, setCodeTab] = useState<'docx-generator' | 'anomaly-lab'>('docx-generator');
 
   // Appendix A filters
@@ -164,8 +171,8 @@ export default function App() {
             Guardians of the Ledger
           </button>
 
-          {/* Zone 2: 5 concise single-line text nav links */}
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+          {/* Zone 2: 6 concise single-line text nav links */}
+          <nav className="hidden md:flex items-center gap-5 text-sm font-medium">
             {(
               [
                 ['front-matter', 'Front Matter'],
@@ -173,6 +180,7 @@ export default function App() {
                 ['appendix-a', 'Papers'],
                 ['code-section', 'Code Section'],
                 ['glossary', 'Glossary'],
+                ['publishing', 'Publish ($0)'],
               ] as [ViewSection, string][]
             ).map(([key, label]) => (
               <button
@@ -213,6 +221,7 @@ export default function App() {
               ['appendix-a', 'Papers'],
               ['code-section', 'Code Section'],
               ['glossary', 'Glossary'],
+              ['publishing', 'Publish ($0)'],
             ] as [ViewSection, string][]
           ).map(([key, label]) => (
             <button
@@ -236,9 +245,9 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted font-sans">
             <span>{BOOK_META.edition}</span>
             <span aria-hidden="true">·</span>
-            <span>Complete 10-Chapter Edition with High-Res Graphics &amp; Word Equation Editor (OMML)</span>
+            <span>300+ Page 6" × 9" KDP Edition · Graphics &amp; Word Equation Editor (OMML)</span>
             <span aria-hidden="true">·</span>
-            <span>Antosh Madappa Dyade, Maheshwari Antosh Dyade, Dr. Sai Prasad Potharaju</span>
+            <span>Antosh Madappa Dyade¹*, Maheshwari Antosh Dyade², Mr. Krishan Antosh Dyade³</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -281,9 +290,12 @@ export default function App() {
               <ul className="space-y-2.5 text-ink-muted">
                 <li><a href="#title-page" className="hover:text-lapis transition-colors">Cover &amp; Title Page</a></li>
                 <li><a href="#copyright-page" className="hover:text-lapis transition-colors">Copyright &amp; Disclaimer</a></li>
+                <li><a href="#declaration-page" className="hover:text-lapis transition-colors">Authors’ Declaration Statement</a></li>
                 <li><a href="#dedication-page" className="hover:text-lapis transition-colors">Dedication</a></li>
+                <li><a href="#acknowledgments-page" className="hover:text-lapis transition-colors">Acknowledgments</a></li>
                 <li><a href="#authors-page" className="hover:text-lapis transition-colors">About the Authors</a></li>
                 <li><a href="#preface-page" className="hover:text-lapis transition-colors">Preface</a></li>
+                <li><a href="#primer-page" className="hover:text-lapis transition-colors">Zero-Prerequisite Primer</a></li>
                 <li><a href="#toc-page" className="hover:text-lapis transition-colors">Complete Table of Contents</a></li>
               </ul>
               <div className="pt-4 border-t border-parchment space-y-2">
@@ -343,12 +355,20 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="pt-4 border-t border-parchment space-y-2">
-                    <p className="text-xs uppercase tracking-widest text-ink-muted font-sans">Authors</p>
+                  <div className="pt-4 border-t border-parchment space-y-2.5">
+                    <p className="text-xs uppercase tracking-widest text-ink-muted font-sans">Authors &amp; Affiliations</p>
                     <p className="text-base font-medium text-ink">
                       {BOOK_META.authors.join(' · ')}
                     </p>
-                    <p className="text-sm text-ink-muted leading-relaxed">
+                    <ul className="space-y-1 text-xs text-ink-muted leading-relaxed">
+                      {BOOK_META.authorAffiliations.map((aff) => (
+                        <li key={aff.marker}>
+                          <strong className="text-ink">{aff.marker}</strong> {aff.role}, {aff.affiliation}
+                          {aff.email ? ` (${aff.email})` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="text-sm text-ink-muted leading-relaxed pt-1">
                       {BOOK_META.targetAudience}
                     </p>
                   </div>
@@ -363,52 +383,62 @@ export default function App() {
                 <h2 className="font-display text-2xl font-semibold text-ink">
                   Copyright &amp; Publisher Disclaimer Page
                 </h2>
-                <p className="text-[16px] leading-relaxed text-ink">
-                  Copyright © 2026 by Antosh Madappa Dyade, Maheshwari Antosh Dyade, and Dr. Sai Prasad Potharaju. All rights reserved. No part of this publication may be reproduced, distributed, or transmitted in any form or by any means without prior written permission of the authors and publisher, except brief quotations in academic reviews and classroom instruction.
-                </p>
+                <RichProse content={FRONT_MATTER_EXTENDED.copyright} />
                 <p className="text-sm font-mono text-ink-muted tabular-nums">
-                  ISBN-13: {BOOK_META.isbn}
+                  Edition Record: {BOOK_META.isbn}
                 </p>
-                <div className="p-5 bg-limestone/60 border border-parchment rounded-md text-sm leading-relaxed text-ink-muted">
-                  <strong className="text-ink">Academic &amp; Educational Disclaimer:</strong> This textbook is written strictly for educational, academic research, and defensive cybersecurity purposes. All real-world cryptocurrency incidents, smart contract exploits, wallet addresses, and blockchain forensic case studies discussed in this volume are derived from publicly available ledger records and peer-reviewed academic literature.
+              </section>
+
+              {/* Authors' Declaration Statement */}
+              <section id="declaration-page" className="space-y-4 pt-6 border-t border-parchment">
+                <p className="text-xs uppercase tracking-widest text-lapis font-sans font-semibold">
+                  Formal Academic &amp; Publishing Declaration
+                </p>
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  Authors’ Declaration Statement
+                </h2>
+                <div className="p-6 bg-limestone/50 border border-parchment rounded-lg">
+                  <RichProse content={FRONT_MATTER_EXTENDED.declaration} />
                 </div>
               </section>
 
               {/* Dedication */}
               <section id="dedication-page" className="space-y-4 pt-6 border-t border-parchment">
                 <h2 className="font-display text-2xl font-semibold text-ink">Dedication</h2>
-                <blockquote className="py-6 border-y border-parchment text-center font-display italic text-xl text-ink space-y-3">
-                  <p>
-                    “To curious beginners everywhere who dare to ask how trust works without a middleman—and how mathematics and machine intelligence can keep open digital communities safe.”
+                <blockquote className="py-6 px-4 border-y border-parchment text-center font-display text-lg text-ink space-y-3 bg-limestone/30 rounded">
+                  <p className="italic text-ink-muted">In Loving Memory of My Beloved Father,</p>
+                  <p className="text-2xl font-semibold text-ink">
+                    Late Shri Mahadevppa Kallappa Dyade
                   </p>
-                  <p className="text-base text-ink-muted not-italic">
-                    To our families, students, and research mentors whose patience and unwavering encouragement turned dense whitepapers into clear, teachable stories.
+                  <p className="text-sm italic text-ink-muted">
+                    (Forever Remembered, Forever Guided by Your Light)
+                  </p>
+                  <p className="text-base text-ink pt-2 max-w-[58ch] mx-auto leading-relaxed">
+                    Though he is no longer with us in person, his wisdom, integrity, quiet strength, sacrifices, and unwavering belief in the transformative power of education live on in every page of this book.
+                  </p>
+                  <p className="text-sm text-ink-muted max-w-[58ch] mx-auto leading-relaxed">
+                    We also dedicate this work to curious beginners, school and university students, and lifelong learners everywhere who dare to ask how mathematical truth and artificial intelligence can keep open digital communities safe.
                   </p>
                 </blockquote>
+              </section>
+
+              {/* Acknowledgments */}
+              <section id="acknowledgments-page" className="space-y-4 pt-6 border-t border-parchment">
+                <h2 className="font-display text-2xl font-semibold text-ink">Acknowledgments</h2>
+                <RichProse content={FRONT_MATTER_EXTENDED.acknowledgments} />
               </section>
 
               {/* About the Authors */}
               <section id="authors-page" className="space-y-6 pt-6 border-t border-parchment">
                 <h2 className="font-display text-2xl font-semibold text-ink">About the Authors</h2>
                 <div className="space-y-6">
-                  <div>
-                    <h3 className="font-display text-lg font-semibold text-ink">Antosh Madappa Dyade</h3>
-                    <p className="text-[16px] leading-relaxed text-ink mt-1">
-                      Antosh Madappa Dyade is a technology researcher, educator, and systems architect specializing in distributed ledger infrastructure, financial data forensics, and applied artificial intelligence. His work focuses on demystifying cryptographic protocols and machine learning pipelines for undergraduate learners and industry newcomers.
-                    </p>
-                  </div>
-                  <div>
-                    <h3 className="font-display text-lg font-semibold text-ink">Maheshwari Antosh Dyade</h3>
-                    <p className="text-[16px] leading-relaxed text-ink mt-1">
-                      Maheshwari Antosh Dyade is a researcher and technical educator specializing in data analytics, algorithmic anomaly detection, and educational pedagogy for emerging technologies. Her research examines how visual analogies and interpretable machine learning empower non-specialists to understand cyber-threat intelligence.
-                    </p>
-                  </div>
-                  <div>
-                    <h3 className="font-display text-lg font-semibold text-ink">Dr. Sai Prasad Potharaju</h3>
-                    <p className="text-[16px] leading-relaxed text-ink mt-1">
-                      Dr. Sai Prasad Potharaju is a distinguished academician, researcher, and mentor in computer science, machine learning, and cybersecurity analytics. Having authored numerous peer-reviewed publications across IEEE, ACM, and Springer venues, his research spans graph representation learning, network intrusion detection, ensemble classification under extreme class imbalance, and blockchain security forensics.
-                    </p>
-                  </div>
+                  {FRONT_MATTER_EXTENDED.authors.map((author) => (
+                    <div key={author.name} className="p-5 bg-limestone/35 border border-parchment rounded-md space-y-1.5">
+                      <h3 className="font-display text-lg font-semibold text-ink">{author.name}</h3>
+                      <p className="text-xs font-medium text-lapis">{author.affiliation}</p>
+                      <p className="text-[15.5px] leading-relaxed text-ink pt-1">{author.bio}</p>
+                    </div>
+                  ))}
                 </div>
               </section>
 
@@ -416,14 +446,17 @@ export default function App() {
               <section id="preface-page" className="space-y-5 pt-6 border-t border-parchment">
                 <h2 className="font-display text-2xl font-semibold text-ink">Preface</h2>
                 <h3 className="font-display text-lg font-semibold text-ink">Why This Book Was Written</h3>
-                <RichProse
-                  dropCap
-                  content={`Imagine walking into a bustling public square where millions of people trade digital coins every minute—and every single receipt is written onto a giant glass wall that anyone in the world can inspect, yet nobody’s real legal name appears on the receipts. That giant glass wall is a **blockchain**. When Satoshi Nakamoto introduced Bitcoin in 2008 and Vitalik Buterin introduced Ethereum in 2013–2014, they solved a decades-old computer science riddle: how strangers across the globe can agree on who owns what without trusting a central bank or clearinghouse.
+                <RichProse dropCap content={FRONT_MATTER_EXTENDED.preface} />
+              </section>
 
-Yet transparency without oversight created an unexpected paradox. Cybercriminals quickly began exploiting open networks for phishing scams, ransomware extortion, smart Ponzi schemes, flash loan manipulation, and cross-chain laundering. At the same time, those public ledgers give defenders an unprecedented superpower: every stolen coin leaves a permanent, mathematically verifiable footprint on the chain.
-
-*Guardians of the Ledger* is written in simple, easy English from zero prior knowledge all the way up to advanced AI—covering all 10 chapters with everyday analogies, high-resolution textbook graphics, interactive equations, real research benchmarks, and runnable Python code.`}
-                />
+              {/* Zero-Prerequisite Primer */}
+              <section id="primer-page" className="space-y-5 pt-6 border-t border-parchment">
+                <h2 className="font-display text-2xl font-semibold text-ink">
+                  {FRONT_MATTER_EXTENDED.primerTitle}
+                </h2>
+                <div className="p-6 bg-limestone/50 border border-parchment rounded-lg">
+                  <RichProse content={FRONT_MATTER_EXTENDED.primerBody} />
+                </div>
               </section>
 
               {/* Detailed Table of Contents */}
@@ -432,7 +465,7 @@ Yet transparency without oversight created an unexpected paradox. Cybercriminals
                   <h2 className="font-display text-2xl font-semibold text-ink">
                     Complete Table of Contents
                   </h2>
-                  <span className="text-xs text-ink-muted font-sans">10 Full Chapters · Appendices A–B · Glossary</span>
+                  <span className="text-xs text-ink-muted font-sans">10 Chapters · Appendices A–C · {GLOSSARY_TERMS.length} Glossary Terms</span>
                 </div>
 
                 <div className="space-y-6">
@@ -798,6 +831,26 @@ Yet transparency without oversight created an unexpected paradox. Cybercriminals
               </p>
             </header>
 
+            <div className="p-6 bg-limestone/45 border border-parchment rounded-lg space-y-4">
+              <h2 className="font-display text-xl font-semibold text-ink">
+                {APPENDIX_A_BEGINNER_GUIDE.title}
+              </h2>
+              <RichProse content={APPENDIX_A_BEGINNER_GUIDE.intro} />
+              <ol className="list-decimal pl-5 space-y-1.5 text-sm text-ink">
+                {APPENDIX_A_BEGINNER_GUIDE.readingMethod.map((step, idx) => (
+                  <li key={idx}>{step}</li>
+                ))}
+              </ol>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                {APPENDIX_A_BEGINNER_GUIDE.researchWaves.map((w, idx) => (
+                  <div key={idx} className="p-3.5 bg-paper border border-parchment rounded text-xs space-y-1">
+                    <div className="font-semibold text-lapis">{w.wave}</div>
+                    <p className="text-ink-muted leading-relaxed">{w.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
               <div className="flex flex-wrap items-center gap-1 p-1 bg-limestone border border-parchment rounded-md">
                 {(['All', 'Bitcoin', 'Ethereum', 'Smart Contracts', 'DeFi', 'Multi-Chain'] as PlatformFilter[]).map(
@@ -926,13 +979,33 @@ Yet transparency without oversight created an unexpected paradox. Cybercriminals
             </div>
 
             {codeTab === 'anomaly-lab' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {APPENDIX_B_WALKTHROUGH_STEPS.map((item, idx) => (
-                  <div key={idx} className="p-4 bg-limestone/50 border border-parchment rounded-md space-y-1.5">
-                    <h2 className="font-display text-sm font-semibold text-ink">{item.step}</h2>
-                    <p className="text-xs leading-relaxed text-ink-muted">{item.explanation}</p>
+              <div className="space-y-6">
+                <div className="p-5 bg-limestone/40 border border-parchment rounded-lg space-y-4">
+                  <h2 className="font-display text-lg font-semibold text-ink">
+                    {APPENDIX_B_SETUP_GUIDE.title}
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {APPENDIX_B_SETUP_GUIDE.methods.map((m, idx) => (
+                      <div key={idx} className="p-4 bg-paper border border-parchment rounded space-y-2">
+                        <h3 className="font-display text-sm font-semibold text-lapis">{m.name}</h3>
+                        <ol className="list-decimal pl-4 space-y-1 text-xs text-ink-muted">
+                          {m.steps.map((s, sIdx) => (
+                            <li key={sIdx}>{s}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {APPENDIX_B_WALKTHROUGH_STEPS.map((item, idx) => (
+                    <div key={idx} className="p-4 bg-limestone/50 border border-parchment rounded-md space-y-1.5">
+                      <h2 className="font-display text-sm font-semibold text-ink">{item.step}</h2>
+                      <p className="text-xs leading-relaxed text-ink-muted">{item.explanation}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -970,6 +1043,30 @@ Yet transparency without oversight created an unexpected paradox. Cybercriminals
                 <code>{activeScriptContent}</code>
               </pre>
             </div>
+
+            {codeTab === 'anomaly-lab' && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="p-5 bg-limestone/45 border border-parchment rounded-lg space-y-3">
+                  <h2 className="font-display text-lg font-semibold text-ink">
+                    Expected Terminal Output Walkthrough
+                  </h2>
+                  <RichProse content={APPENDIX_B_SETUP_GUIDE.expectedOutputWalkthrough} />
+                </div>
+                <div className="p-5 bg-limestone/45 border border-parchment rounded-lg space-y-3">
+                  <h2 className="font-display text-lg font-semibold text-ink">
+                    5 Hands-On Student Exercises
+                  </h2>
+                  <ul className="space-y-2.5 text-sm text-ink-muted">
+                    {APPENDIX_B_SETUP_GUIDE.studentExercises.map((ex, idx) => (
+                      <li key={idx}>
+                        <strong className="text-ink">{ex.exercise}: </strong>
+                        {ex.prompt}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
           </section>
         )}
 
@@ -1047,13 +1144,146 @@ Yet transparency without oversight created an unexpected paradox. Cybercriminals
             </section>
           </div>
         )}
+
+        {/* VIEW 6: ZERO-COST AMAZON KDP PUBLISHING GUIDE (APPENDIX C) */}
+        {activeView === 'publishing' && (
+          <div className="max-w-4xl space-y-10">
+            <header className="space-y-3 pb-6 border-b border-parchment">
+              <p className="text-xs uppercase tracking-widest text-lapis font-sans font-semibold">
+                Back Matter · Appendix C · Global Distribution Roadmap
+              </p>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink leading-tight">
+                {AMAZON_KDP_PUBLISHING_GUIDE.title}
+              </h1>
+              <p className="text-[16px] leading-relaxed text-ink-muted">
+                {AMAZON_KDP_PUBLISHING_GUIDE.subtitle}
+              </p>
+            </header>
+
+            <section className="space-y-4">
+              <RichProse content={AMAZON_KDP_PUBLISHING_GUIDE.overview} />
+              <div className="flex flex-wrap items-center gap-3 pt-2 no-print">
+                <button
+                  type="button"
+                  onClick={handleExportDocx}
+                  disabled={exportingDocx}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-lapis text-white rounded hover:bg-lapis-hover disabled:opacity-60 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{exportingDocx ? 'Generating KDP 6×9 .docx…' : 'Download Amazon KDP 6" × 9" .docx'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(AMAZON_KDP_PUBLISHING_GUIDE.amazonListingBlurb);
+                    setCopiedBlurb(true);
+                    setTimeout(() => setCopiedBlurb(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-limestone border border-parchment text-ink rounded hover:bg-parchment/60 transition-colors"
+                >
+                  {copiedBlurb ? <Check className="w-3.5 h-3.5 text-forest" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedBlurb ? 'Copied Amazon Description' : 'Copy Amazon Book Description'}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* $0 Cost Breakdown Table */}
+            <section className="space-y-3">
+              <h2 className="font-display text-2xl font-semibold text-ink">
+                100% Zero Upfront Cost Verification
+              </h2>
+              <div className="overflow-x-auto border border-parchment rounded-lg bg-paper">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-limestone border-b border-parchment text-xs font-sans text-ink">
+                      <th className="py-3 px-4 font-semibold">Publishing Step / Service</th>
+                      <th className="py-3 px-4 font-semibold whitespace-nowrap">Upfront Cost</th>
+                      <th className="py-3 px-4 font-semibold">How It Works</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-parchment">
+                    {AMAZON_KDP_PUBLISHING_GUIDE.whyZeroCostTable.map((row, idx) => (
+                      <tr key={idx} className="align-top">
+                        <td className="py-3 px-4 font-medium text-ink">{row.item}</td>
+                        <td className="py-3 px-4 font-mono text-xs font-semibold text-forest whitespace-nowrap">
+                          {row.cost}
+                        </td>
+                        <td className="py-3 px-4 text-xs text-ink-muted leading-relaxed">{row.notes}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* 5-Step Amazon KDP Walkthrough */}
+            <section className="space-y-5">
+              <h2 className="font-display text-2xl font-semibold text-ink">
+                Step-by-Step Amazon KDP Launch Checklist
+              </h2>
+              <div className="space-y-4">
+                {AMAZON_KDP_PUBLISHING_GUIDE.steps.map((step) => (
+                  <div key={step.stepNumber} className="p-6 bg-limestone/45 border border-parchment rounded-lg space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="font-display text-lg font-semibold text-ink">
+                        Step {step.stepNumber}: {step.title}
+                      </h3>
+                      <span className="font-mono text-xs font-semibold text-forest">
+                        Fee: {step.cost}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-ink-muted">{step.summary}</p>
+                    <ul className="list-disc pl-5 space-y-1.5 text-sm text-ink">
+                      {step.checklist.map((chk, cIdx) => (
+                        <li key={cIdx}>{chk}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Print Specs & Extra Free Channels */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <section className="p-5 bg-paper border border-parchment rounded-lg space-y-3">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Amazon KDP 6" × 9" Print Settings
+                </h2>
+                <dl className="space-y-2 text-xs">
+                  {AMAZON_KDP_PUBLISHING_GUIDE.kdpPrintSpecs.map((sp, idx) => (
+                    <div key={idx} className="pt-2 border-t border-parchment/60 first:border-t-0 first:pt-0">
+                      <dt className="font-semibold text-ink">{sp.spec}</dt>
+                      <dd className="text-ink-muted mt-0.5">{sp.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+
+              <section className="p-5 bg-paper border border-parchment rounded-lg space-y-3">
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  Extra Free Global Channels ($0)
+                </h2>
+                <div className="space-y-3 text-xs">
+                  {AMAZON_KDP_PUBLISHING_GUIDE.additionalFreeChannels.map((ch, idx) => (
+                    <div key={idx} className="pt-2 border-t border-parchment/60 first:border-t-0 first:pt-0 space-y-1">
+                      <div className="font-semibold text-lapis">
+                        {ch.platform} · <span className="text-forest">{ch.cost}</span>
+                      </div>
+                      <p className="text-ink-muted leading-relaxed">{ch.benefit}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Quiet Editorial Footer */}
       <footer className="border-t border-parchment bg-limestone/40 py-6 px-6 no-print">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-muted">
           <span>
-            © 2026 Antosh Madappa Dyade, Maheshwari Antosh Dyade, &amp; Dr. Sai Prasad Potharaju
+            © 2026 Antosh Madappa Dyade¹*, Maheshwari Antosh Dyade², &amp; Mr. Krishan Antosh Dyade³
           </span>
           <span>
             Guardians of the Ledger · Complete 10-Chapter Edition

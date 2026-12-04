@@ -1,7 +1,13 @@
 import { FRONT_MATTER_MARKDOWN } from '../data/frontMatter';
 import { ALL_CHAPTERS } from '../data/allChapters';
 import { APPENDIX_A_PAPERS } from '../data/appendixPapers';
-import { APPENDIX_B_PYTHON_CODE, APPENDIX_B_WALKTHROUGH_STEPS } from '../data/appendixCode';
+import { APPENDIX_A_BEGINNER_GUIDE } from '../data/appendixABeginnerGuide';
+import {
+  APPENDIX_B_PYTHON_CODE,
+  APPENDIX_B_WALKTHROUGH_STEPS,
+  APPENDIX_B_SETUP_GUIDE,
+} from '../data/appendixCode';
+import { AMAZON_KDP_PUBLISHING_GUIDE } from '../data/appendixPublishing';
 import { GLOSSARY_TERMS, MASTER_BIBLIOGRAPHY } from '../data/glossaryAndBib';
 
 export function buildAllChaptersMarkdown(): string {
@@ -125,6 +131,16 @@ export function buildBackMatterMarkdown(): string {
   lines.push('');
   lines.push('## Appendix A: Master Compendium of 54 Seminal Research Papers on Blockchain Anomaly Detection');
   lines.push('');
+  lines.push(`### ${APPENDIX_A_BEGINNER_GUIDE.title}`);
+  lines.push('');
+  lines.push(APPENDIX_A_BEGINNER_GUIDE.intro);
+  lines.push('');
+  APPENDIX_A_BEGINNER_GUIDE.readingMethod.forEach((step, idx) => lines.push(`${idx + 1}. ${step}`));
+  lines.push('');
+  for (const wave of APPENDIX_A_BEGINNER_GUIDE.researchWaves) {
+    lines.push(`* **${wave.wave}:** ${wave.summary}`);
+  }
+  lines.push('');
   lines.push('| # | Paper Title | Authors / Year | Venue | Blockchain Platform | AI / ML Technique Used | Dataset | Key Findings |');
   lines.push('| ---: | --- | --- | --- | --- | --- | --- | --- |');
   for (const p of APPENDIX_A_PAPERS) {
@@ -136,6 +152,13 @@ export function buildBackMatterMarkdown(): string {
 
   lines.push('## Appendix B: Beginner’s Step-by-Step Python Code Walkthrough for Detecting Anomalous Transactions on a Sample Blockchain Dataset');
   lines.push('');
+  lines.push(`### ${APPENDIX_B_SETUP_GUIDE.title}`);
+  lines.push('');
+  for (const m of APPENDIX_B_SETUP_GUIDE.methods) {
+    lines.push(`#### ${m.name}`);
+    m.steps.forEach((s, idx) => lines.push(`${idx + 1}. ${s}`));
+    lines.push('');
+  }
   for (const step of APPENDIX_B_WALKTHROUGH_STEPS) {
     lines.push(`* **${step.step}:** ${step.explanation}`);
   }
@@ -143,6 +166,55 @@ export function buildBackMatterMarkdown(): string {
   lines.push('```python');
   lines.push(APPENDIX_B_PYTHON_CODE);
   lines.push('```');
+  lines.push('');
+  lines.push('### Understanding Your Expected Terminal Output');
+  lines.push('');
+  lines.push(APPENDIX_B_SETUP_GUIDE.expectedOutputWalkthrough);
+  lines.push('');
+  lines.push('### Hands-On Student Practice Exercises');
+  lines.push('');
+  for (const ex of APPENDIX_B_SETUP_GUIDE.studentExercises) {
+    lines.push(`* **${ex.exercise}:** ${ex.prompt}`);
+  }
+  lines.push('');
+
+  lines.push(`## ${AMAZON_KDP_PUBLISHING_GUIDE.title}`);
+  lines.push('');
+  lines.push(`*${AMAZON_KDP_PUBLISHING_GUIDE.subtitle}*`);
+  lines.push('');
+  lines.push(AMAZON_KDP_PUBLISHING_GUIDE.overview);
+  lines.push('');
+  lines.push('| Item | Cost | Notes |');
+  lines.push('| --- | --- | --- |');
+  for (const row of AMAZON_KDP_PUBLISHING_GUIDE.whyZeroCostTable) {
+    lines.push(`| ${row.item} | ${row.cost} | ${row.notes} |`);
+  }
+  lines.push('');
+  for (const step of AMAZON_KDP_PUBLISHING_GUIDE.steps) {
+    lines.push(`### Step ${step.stepNumber}: ${step.title} (${step.cost})`);
+    lines.push('');
+    lines.push(step.summary);
+    lines.push('');
+    for (const chk of step.checklist) {
+      lines.push(`* ${chk}`);
+    }
+    lines.push('');
+  }
+  lines.push('### Amazon KDP 6" × 9" Print Specifications');
+  lines.push('');
+  for (const sp of AMAZON_KDP_PUBLISHING_GUIDE.kdpPrintSpecs) {
+    lines.push(`* **${sp.spec}:** ${sp.value}`);
+  }
+  lines.push('');
+  lines.push('### Ready-to-Use Amazon Listing Blurb');
+  lines.push('');
+  lines.push(AMAZON_KDP_PUBLISHING_GUIDE.amazonListingBlurb);
+  lines.push('');
+  lines.push('### Additional Zero-Cost Global Distribution Channels');
+  lines.push('');
+  for (const ch of AMAZON_KDP_PUBLISHING_GUIDE.additionalFreeChannels) {
+    lines.push(`* **${ch.platform} (${ch.cost}):** ${ch.benefit}`);
+  }
   lines.push('');
 
   lines.push('## Comprehensive Glossary of Terms (A to Z)');

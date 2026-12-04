@@ -115,6 +115,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'E',
+    term: 'Eclipse Attack',
+    definition:
+      'A network-layer attack where an adversary floods a victim full node’s peer list with attacker-controlled IP addresses, blinding the node from the real canonical blockchain.',
+  },
+  {
+    letter: 'E',
     term: 'Elliptic Dataset',
     definition:
       'A landmark benchmark dataset of 203,769 Bitcoin transactions and 234,355 directed payment edges released by Weber et al. (2019) for anti-money laundering research.',
@@ -126,10 +132,22 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'The deterministic global runtime environment that executes smart contract bytecode identically on every full Ethereum node.',
   },
   {
+    letter: 'E',
+    term: 'EvolveGCN',
+    definition:
+      'A temporal Graph Neural Network introduced by Pareja et al. (2020) that uses a Recurrent Neural Network to update graph convolution weights continuously as transaction graphs evolve across time.',
+  },
+  {
     letter: 'F',
     term: 'F1-Score',
     definition:
       'The harmonic mean of Precision and Recall, widely used in anomaly detection because it balances catching real fraud against avoiding false alarms.',
+  },
+  {
+    letter: 'F',
+    term: 'False Positive (FP)',
+    definition:
+      'A false alarm where an anomaly detector mistakenly flags a legitimate, innocent user transaction as suspicious.',
   },
   {
     letter: 'F',
@@ -138,16 +156,34 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'An uncollateralized DeFi loan that borrows millions of dollars and repays the entire sum within a single atomic blockchain transaction—frequently abused in oracle manipulation exploits.',
   },
   {
-    letter: 'G',
-    term: 'Gas',
+    letter: 'F',
+    term: 'Focal Loss',
     definition:
-      'The unit measuring computational effort required to execute transactions or smart contract operations on Ethereum, paid by users to prevent infinite-loop spam.',
+      'A modified training loss function that shrinks updates on easy majority-class examples and concentrates neural gradient learning onto hard, rare minority anomalies.',
+  },
+  {
+    letter: 'G',
+    term: 'Gas & Gwei',
+    definition:
+      'The unit measuring computational effort required to execute transactions or smart contracts on Ethereum; priced in Gwei (one billionth of an ETH) to prioritize block inclusion and prevent infinite-loop spam.',
   },
   {
     letter: 'G',
     term: 'Genesis Block',
     definition:
       'Block 0, the foundational first block of any blockchain, whose Previous Block Hash pointer is initialized to zeros.',
+  },
+  {
+    letter: 'G',
+    term: 'Gini Impurity',
+    definition:
+      'A purity score used by Decision Trees and Random Forests to decide which feature split best separates illicit transactions from legitimate ones ($0.0 = \\text{completely pure}$, $0.5 = 50/50$ mix).',
+  },
+  {
+    letter: 'G',
+    term: 'Graph Attention Network (GAT)',
+    definition:
+      'A GNN architecture that learns custom edge attention weights $\\alpha_{ij}$ so suspicious high-signal neighbor edges receive far more weight than noisy routine traffic.',
   },
   {
     letter: 'G',
@@ -163,9 +199,33 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'H',
+    term: 'Haircut Taint Model',
+    definition:
+      'A forensic attribution rule allocating suspicious taint proportionally by balance share—for instance, if 20% of a wallet’s inflow was stolen, every subsequent withdrawal carries a 0.20 taint score.',
+  },
+  {
+    letter: 'H',
     term: 'Hash Function (SHA-256 / Keccak-256)',
     definition:
       'A deterministic one-way mathematical algorithm that maps arbitrary-length digital input into a fixed-length 256-bit fingerprint.',
+  },
+  {
+    letter: 'H',
+    term: 'Heterophily',
+    definition:
+      'A graph property where connected nodes frequently belong to different classes—such as phishing scammers transacting predominantly with innocent victims rather than fellow scammers.',
+  },
+  {
+    letter: 'H',
+    term: 'Hexadecimal (Base-16)',
+    definition:
+      'A compact number representation using digits 0–9 and letters a–f where each character encodes 4 binary bits, allowing 256-bit hashes to display in 64 characters (often prefixed with 0x).',
+  },
+  {
+    letter: 'H',
+    term: 'Honey-Pot Token',
+    definition:
+      'A deceptive smart contract token that allows everyday retail buyers to purchase smoothly while secretly blocking sell/transfer calls for everyone except the scam creator.',
   },
   {
     letter: 'I',
@@ -175,9 +235,27 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'I',
+    term: 'Interquartile Range (IQR)',
+    definition:
+      'A robust statistical spread measure subtracting the 25th percentile ($Q_1$) from the 75th percentile ($Q_3$), unaffected by extreme billionaire whale transactions.',
+  },
+  {
+    letter: 'I',
     term: 'Isolation Forest',
     definition:
       'An unsupervised ensemble algorithm that isolates anomalies by building random partition trees; outliers sit closer to the root and require fewer splits.',
+  },
+  {
+    letter: 'K',
+    term: 'k-Means Clustering',
+    definition:
+      'An unsupervised algorithm grouping transactions into $k$ dense clusters around average centroids; points lying unusually far from every centroid are scored as global outliers.',
+  },
+  {
+    letter: 'K',
+    term: 'Keccak-256',
+    definition:
+      'The cryptographic hash function used across Ethereum to compute wallet addresses, transaction IDs, and state proofs.',
   },
   {
     letter: 'L',
@@ -190,6 +268,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Local Outlier Factor (LOF)',
     definition:
       'An unsupervised density-based anomaly score comparing the local crowding around a data point to the crowding around its nearest neighbors.',
+  },
+  {
+    letter: 'L',
+    term: 'LSTM (Long Short-Term Memory)',
+    definition:
+      'A recurrent neural network architecture with gating mechanisms capable of remembering critical earlier account behaviors across long multi-month transaction timelines.',
   },
   {
     letter: 'M',
@@ -211,6 +295,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'M',
+    term: 'MEV (Maximal Extractable Value)',
+    definition:
+      'Profit captured by miners, validators, or bots by strategically reordering, inserting, or censoring unconfirmed transactions inside a block—most notoriously via DEX sandwich attacks.',
+  },
+  {
+    letter: 'M',
     term: 'Mixer / Tumbler',
     definition:
       'A service or smart contract (such as Tornado Cash) that pools deposits from many users and releases withdrawals to fresh addresses to break forensic tracking.',
@@ -223,6 +313,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'N',
+    term: 'Node2Vec',
+    definition:
+      'A scalable graph embedding algorithm using biased random walks balancing breadth-first local neighborhoods and depth-first structural roles to convert wallets into dense vectors.',
+  },
+  {
+    letter: 'N',
     term: 'Nonce',
     definition:
       'Either a random-search counter incremented by Proof-of-Work miners until a valid block hash is found, or an anti-replay transaction counter in Ethereum accounts.',
@@ -232,6 +328,18 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'One-Class SVM (OC-SVM)',
     definition:
       'An unsupervised Support Vector Machine variant that learns a tight boundary around normal observations and flags points falling outside that boundary.',
+  },
+  {
+    letter: 'O',
+    term: 'Oracle Manipulation',
+    definition:
+      'An exploit where an attacker temporarily distorts an on-chain price feed (often via a flash loan in a thin liquidity pool) to borrow excessive funds from a lending protocol.',
+  },
+  {
+    letter: 'O',
+    term: 'Over-Smoothing',
+    definition:
+      'A GNN failure mode caused by stacking too many message-passing layers until every wallet’s embedding averages out toward identical indistinguishable values.',
   },
   {
     letter: 'P',
@@ -256,6 +364,12 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'Positive-Unlabeled (PU) Learning',
     definition:
       'A machine learning setting common in blockchain security where analysts know a small verified set of criminal addresses ("Positive") while the vast majority of remaining addresses are unverified ("Unlabeled").',
+  },
+  {
+    letter: 'P',
+    term: 'Precision vs. Recall',
+    definition:
+      'Precision asks "Of every alert raised, what share was genuinely fraud?" Recall asks "Of all real thieves on the chain, what share did our detector successfully catch?"',
   },
   {
     letter: 'P',
@@ -289,9 +403,21 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'R',
+    term: 'Random Forest',
+    definition:
+      'A supervised ensemble model combining hundreds of independent Decision Trees trained on random feature/row subsets via majority voting.',
+  },
+  {
+    letter: 'R',
     term: 'Ransomware',
     definition:
       'Malicious software that encrypts a victim’s files and demands cryptocurrency ransom payments to release the decryption key.',
+  },
+  {
+    letter: 'R',
+    term: 'Reconstruction Error (MSE)',
+    definition:
+      'The squared difference between an Autoencoder’s original input transaction vector and its reconstructed output—high values indicate unfamiliar anomalous behavior.',
   },
   {
     letter: 'R',
@@ -307,15 +433,63 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
   },
   {
     letter: 'S',
+    term: 'Sandwich Attack',
+    definition:
+      'An MEV mempool attack placing one buy transaction immediately ahead of a victim’s trade and one sell immediately behind it inside the same block to profit from forced slippage.',
+  },
+  {
+    letter: 'S',
+    term: 'Seed Phrase (BIP-39)',
+    definition:
+      'A human-readable 12- or 24-word English backup phrase encoding 128–256 bits of cryptographic entropy from which a wallet deterministically derives all addresses.',
+  },
+  {
+    letter: 'S',
+    term: 'SHAP (SHapley Additive exPlanations)',
+    definition:
+      'A game-theoretic explainability framework assigning each individual feature its exact positive or negative contribution toward a flagged anomaly score.',
+  },
+  {
+    letter: 'S',
+    term: 'Slashing',
+    definition:
+      'A Proof-of-Stake protocol penalty that permanently destroys a cheating validator’s locked stake if they sign conflicting blocks or equivocate.',
+  },
+  {
+    letter: 'S',
     term: 'Smart Contract',
     definition:
       'Self-executing program code stored directly on a blockchain that automatically enforces agreement rules when triggered by transactions.',
   },
   {
     letter: 'S',
+    term: 'SMOTE',
+    definition:
+      'Synthetic Minority Over-sampling Technique; generates synthetic minority-class training points along line segments connecting neighboring illicit examples—must only run inside training folds.',
+  },
+  {
+    letter: 'S',
     term: 'Simplified Payment Verification (SPV)',
     definition:
       'A lightweight verification technique using block headers and Merkle proofs so mobile wallets can confirm transactions without storing the full blockchain.',
+  },
+  {
+    letter: 'S',
+    term: 'Sybil Attack',
+    definition:
+      'An attack where one adversary spins up thousands of fake identities or network peers at near-zero cost to outvote honest nodes or isolate targets.',
+  },
+  {
+    letter: 'T',
+    term: 'Temporal Data Leakage',
+    definition:
+      'An evaluation error caused by using future-timestamp statistics or random cross-validation across time-ordered blockchain steps, creating unrealistically inflated scores.',
+  },
+  {
+    letter: 'T',
+    term: 'Token Approval Drainer',
+    definition:
+      'A phishing attack tricking users into signing an unlimited ERC-20 approve() allowance so a malicious contract can later drain their wallet via transferFrom().',
   },
   {
     letter: 'T',
@@ -334,6 +508,30 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     term: 'UTXO (Unspent Transaction Output)',
     definition:
       'Bitcoin’s discrete digital cash model where transactions consume entire existing unspent outputs as inputs and mint fresh outputs for recipients and change.',
+  },
+  {
+    letter: 'V',
+    term: 'Variational Autoencoder (VAE)',
+    definition:
+      'A generative probabilistic Autoencoder mapping input features onto smooth latent distributions rather than single fixed points.',
+  },
+  {
+    letter: 'W',
+    term: 'Wash Trading',
+    definition:
+      'Market manipulation where one coordinated actor repeatedly buys and sells an asset among their own wallets to fabricate artificial volume and trap retail buyers.',
+  },
+  {
+    letter: 'X',
+    term: 'XGBoost',
+    definition:
+      'Extreme Gradient Boosting; a fast, regularized sequential ensemble of Decision Trees widely recognized as a top-performing tabular baseline for blockchain fraud detection.',
+  },
+  {
+    letter: 'Z',
+    term: 'Zero-Knowledge Proof (ZKP)',
+    definition:
+      'A cryptographic proof allowing one party to mathematically prove a statement is valid (e.g., owning unspent balance or compliance eligibility) without revealing private inputs.',
   },
   {
     letter: 'Z',

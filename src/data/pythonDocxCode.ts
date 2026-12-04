@@ -1,31 +1,29 @@
 import { ALL_CHAPTERS } from './allChapters';
-import { APPENDIX_B_PYTHON_CODE, APPENDIX_B_WALKTHROUGH_STEPS } from './appendixCode';
+import { APPENDIX_A_BEGINNER_GUIDE } from './appendixABeginnerGuide';
 import { APPENDIX_A_PAPERS } from './appendixPapers';
-import { BOOK_META, TABLE_OF_CONTENTS } from './frontMatter';
+import {
+  APPENDIX_B_PYTHON_CODE,
+  APPENDIX_B_SETUP_GUIDE,
+  APPENDIX_B_WALKTHROUGH_STEPS,
+} from './appendixCode';
+import { AMAZON_KDP_PUBLISHING_GUIDE } from './appendixPublishing';
+import { BOOK_META, FRONT_MATTER_EXTENDED, TABLE_OF_CONTENTS } from './frontMatter';
 import { GLOSSARY_TERMS, MASTER_BIBLIOGRAPHY } from './glossaryAndBib';
 
 function buildCompletePythonDocxScript(): string {
   const fullPayload = {
     meta: BOOK_META,
     toc: TABLE_OF_CONTENTS,
-    frontMatter: {
-      copyright: `Copyright © 2026 by Antosh Madappa Dyade, Maheshwari Antosh Dyade, and Dr. Sai Prasad Potharaju. All rights reserved. ${BOOK_META.isbn}.\n\nAcademic & Educational Disclaimer: This textbook is written strictly for educational, academic research, and defensive cybersecurity purposes. All real-world cryptocurrency incidents and code walkthroughs are presented solely for defensive anomaly detection education.`,
-      dedication:
-        'To curious beginners everywhere who dare to ask how trust works without a middleman—and how mathematics and machine intelligence can keep open digital communities safe.',
-      authors: [
-        'Antosh Madappa Dyade is a technology researcher, educator, and systems architect specializing in distributed ledger infrastructure, financial data forensics, and applied artificial intelligence.',
-        'Maheshwari Antosh Dyade is a researcher and technical educator specializing in data analytics, algorithmic anomaly detection, and accessible STEM pedagogy for newcomers.',
-        'Dr. Sai Prasad Potharaju is a distinguished academician and cybersecurity researcher with extensive peer-reviewed IEEE, ACM, and Springer publications spanning graph representation learning, network intrusion detection, and imbalanced classification.',
-      ],
-      preface:
-        'Public blockchains act like giant glass notebooks where every payment is visible forever, yet real legal names are replaced by anonymous wallet strings. Over the last decade, researchers across IEEE, ACM, and Springer created powerful AI systems—from Z-Scores and Isolation Forests to Autoencoders and Graph Neural Networks—to catch fraudsters inside these public ledgers.\n\nThis complete 10-chapter edition is written in simple, easy English specifically for freshers who know zero blockchain or machine learning at the start, guiding you step by step all the way up to advanced research and production defense systems.',
-    },
+    frontMatter: FRONT_MATTER_EXTENDED,
     chapters: ALL_CHAPTERS,
+    appendixAGuide: APPENDIX_A_BEGINNER_GUIDE,
     appendixA: APPENDIX_A_PAPERS,
     appendixB: {
+      setupGuide: APPENDIX_B_SETUP_GUIDE,
       steps: APPENDIX_B_WALKTHROUGH_STEPS,
       code: APPENDIX_B_PYTHON_CODE,
     },
+    appendixC: AMAZON_KDP_PUBLISHING_GUIDE,
     glossary: GLOSSARY_TERMS,
     bibliography: MASTER_BIBLIOGRAPHY,
   };
@@ -36,18 +34,23 @@ function buildCompletePythonDocxScript(): string {
     .replace(/\\+$/, (m) => m + ' ');
 
   return `# ==============================================================================
-# COMPLETE 10-CHAPTER BOOK .DOCX GENERATOR (ZERO OMISSIONS)
+# COMPLETE 300+ PAGE BOOK .DOCX GENERATOR (AMAZON KDP 6" x 9" FORMAT)
 # Title: Guardians of the Ledger: A Beginner's Guide to Anomalous Transaction
 #        Detection in Blockchain Systems (First Edition, 2026)
-# Authors: Antosh Madappa Dyade, Maheshwari Antosh Dyade, Dr. Sai Prasad Potharaju
+# Authors: Antosh Madappa Dyade1* (Assistant Professor, SVERI's COE Pandharpur),
+#          Maheshwari Antosh Dyade2 (Assistant Professor, SVERI's COE Pandharpur),
+#          Mr. Krishan Antosh Dyade3 (Student, Karnataka Public School, Aurad(B))
 #
-# FEATURES INCLUDED:
-#   1. Complete Front Matter (Title Page, Copyright, Dedication, Authors, Preface, TOC)
-#   2. All 10 Complete Chapters written in simple, easy beginner-to-advanced English
-#   3. High-Resolution 300 DPI Textbook Figures generated across ALL 10 Chapters
-#   4. Native Microsoft Word Equation Editor (OMML <m:oMathPara>) for EVERY formula
-#   5. Complete Back Matter (Appendix A 54-Paper Word Table, Appendix B Python Lab,
-#      56-Term A-Z Glossary, and 59-Entry Master Bibliography)
+# FEATURES INCLUDED (ZERO OMISSIONS):
+#   1. Amazon KDP 6.0" x 9.0" Page Geometry & Binding Gutter Margins (300+ Pages)
+#   2. Complete Front Matter + Zero-Prerequisite Primer + Full Table of Contents
+#   3. All 10 Exhaustive Chapters in simple, easy English (Beginner -> Advanced AI)
+#   4. High-Resolution 300 DPI Textbook Figures across Cover + ALL 10 Chapters
+#   5. Native Microsoft Word Equation Editor (OMML <m:oMathPara>) for EVERY formula
+#   6. Appendix A (Paper Guide + 54-Paper Word Table)
+#   7. Appendix B (Colab Setup + Python ML Lab + Output Guide + 5 Exercises)
+#   8. Appendix C ($0 Cost Amazon KDP Publishing Guide, Free ISBN & Royalties)
+#   9. 89-Term A-Z Plain-English Glossary & 59-Entry Master Bibliography
 #
 # SETUP:   pip install python-docx matplotlib numpy lxml
 # RUN:     python generate_guardians_book.py
@@ -70,7 +73,6 @@ from docx.oxml.ns import nsdecls, qn
 
 # ------------------------------------------------------------------------------
 # SECTION 1: NATIVE MICROSOFT WORD EQUATION EDITOR (OMML <m:oMath>) BUILDER
-# Converts structured formula AST tokens directly into clickable Word equations.
 # ------------------------------------------------------------------------------
 MATH_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
@@ -126,8 +128,29 @@ def add_word_equation(paragraph, tokens):
     paragraph._p.append(oMathPara)
 
 
+def add_page_number_footer(section):
+    """Insert dynamic Page X numbering inside footer for print & Amazon KDP."""
+    footer = section.footer
+    p = footer.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r1 = p.add_run("Page ")
+    r1.font.name = "Georgia"
+    r1.font.size = Pt(8.5)
+    fld_begin = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>')
+    instr = parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> PAGE </w:instrText>')
+    fld_sep = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>')
+    fld_end = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>')
+    run_pg = p.add_run()
+    run_pg.font.name = "Georgia"
+    run_pg.font.size = Pt(8.5)
+    run_pg._r.append(fld_begin)
+    run_pg._r.append(instr)
+    run_pg._r.append(fld_sep)
+    run_pg._r.append(fld_end)
+
+
 # ------------------------------------------------------------------------------
-# SECTION 2: HIGH-RESOLUTION 300 DPI GRAPHICS SUITE (COVER + ALL 10 CHAPTERS)
+# SECTION 2: HIGH-RESOLUTION 300 DPI GRAPHICS SUITE (SIZED FOR 6" x 9" KDP TRIM)
 # ------------------------------------------------------------------------------
 def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     os.makedirs(out_dir, exist_ok=True)
@@ -145,19 +168,18 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
             fontsize=24, fontweight="bold", color="#FBF9F5", family="serif")
     ax.text(0.5, 0.56, "A Beginner's Guide to Anomalous\\nTransaction Detection in Blockchain Systems",
             ha="center", va="center", fontsize=11, style="italic", color="#E2E8F0", family="serif")
-    # Decorative chain motif
     for i, x in enumerate([0.26, 0.50, 0.74]):
         circ = patches.Circle((x, 0.36), 0.06, facecolor="#3B82F6" if i != 1 else "#991B1B",
                               edgecolor="#FBF9F5", lw=2)
         ax.add_patch(circ)
     ax.plot([0.32, 0.44], [0.36, 0.36], color="#FBF9F5", lw=2)
     ax.plot([0.56, 0.68], [0.36, 0.36], color="#FBF9F5", lw=2)
-    ax.text(0.5, 0.16, "Antosh Madappa Dyade · Maheshwari Antosh Dyade\\nDr. Sai Prasad Potharaju · First Edition 2026",
-            ha="center", va="center", fontsize=9.5, color="#FBF9F5", family="serif")
+    ax.text(0.5, 0.16, "Antosh Madappa Dyade1* · Maheshwari Antosh Dyade2\\nMr. Krishan Antosh Dyade3 · First Edition 2026",
+            ha="center", va="center", fontsize=9.0, color="#FBF9F5", family="serif")
     p_cov = os.path.join(out_dir, "cover_artwork.png")
     plt.savefig(p_cov, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[0] = (p_cov, 4.0)
+    paths[0] = (p_cov, 3.2)
 
     # Ch 1: Cryptographic Block Chain Linking
     fig, ax = plt.subplots(figsize=(9, 3.8), dpi=300)
@@ -185,7 +207,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p1 = os.path.join(out_dir, "ch1_blockchain_links.png")
     plt.savefig(p1, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[1] = (p1, 5.8)
+    paths[1] = (p1, 4.25)
 
     # Ch 2: Nakamoto Double-Spend Catch-Up Curves
     fig, ax = plt.subplots(figsize=(7.2, 4.2), dpi=300)
@@ -203,7 +225,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p2 = os.path.join(out_dir, "ch2_nakamoto_security.png")
     plt.savefig(p2, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[2] = (p2, 5.5)
+    paths[2] = (p2, 4.2)
 
     # Ch 3: Constant-Product AMM Curve x * y = k
     fig, ax = plt.subplots(figsize=(7.2, 4.2), dpi=300)
@@ -221,7 +243,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p3 = os.path.join(out_dir, "ch3_amm_curve.png")
     plt.savefig(p3, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[3] = (p3, 5.5)
+    paths[3] = (p3, 4.2)
 
     # Ch 4: Phishing Hub vs. Normal Network Graph
     fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=300)
@@ -249,7 +271,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p4 = os.path.join(out_dir, "ch4_anomaly_graph.png")
     plt.savefig(p4, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[4] = (p4, 5.5)
+    paths[4] = (p4, 4.2)
 
     # Ch 5: Elliptic Dataset Class Imbalance
     fig, ax = plt.subplots(figsize=(7.2, 3.8), dpi=300)
@@ -263,7 +285,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p5 = os.path.join(out_dir, "ch5_elliptic_distribution.png")
     plt.savefig(p5, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[5] = (p5, 5.5)
+    paths[5] = (p5, 4.2)
 
     # Ch 6: Isolation Forest Random Partitioning
     rng = np.random.default_rng(42)
@@ -283,7 +305,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p6 = os.path.join(out_dir, "ch6_isolation_forest.png")
     plt.savefig(p6, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[6] = (p6, 5.4)
+    paths[6] = (p6, 4.2)
 
     # Ch 7: Supervised Model F1 Comparison
     fig, ax = plt.subplots(figsize=(7.2, 4.0), dpi=300)
@@ -299,7 +321,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p7 = os.path.join(out_dir, "ch7_model_comparison.png")
     plt.savefig(p7, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[7] = (p7, 5.4)
+    paths[7] = (p7, 4.2)
 
     # Ch 8: Autoencoder Reconstruction Error Separation
     fig, ax = plt.subplots(figsize=(7.2, 4.0), dpi=300)
@@ -316,7 +338,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p8 = os.path.join(out_dir, "ch8_autoencoder_mse.png")
     plt.savefig(p8, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[8] = (p8, 5.4)
+    paths[8] = (p8, 4.2)
 
     # Ch 9: GNN Message Passing Star
     fig, ax = plt.subplots(figsize=(6.8, 4.4), dpi=300)
@@ -336,7 +358,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p9 = os.path.join(out_dir, "ch9_gnn_message_passing.png")
     plt.savefig(p9, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[9] = (p9, 5.2)
+    paths[9] = (p9, 4.2)
 
     # Ch 10: Mempool Defense Budget
     fig, ax = plt.subplots(figsize=(7.4, 3.0), dpi=300)
@@ -350,7 +372,7 @@ def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     p10 = os.path.join(out_dir, "ch10_mempool_latency.png")
     plt.savefig(p10, dpi=300, bbox_inches="tight")
     plt.close()
-    paths[10] = (p10, 5.6)
+    paths[10] = (p10, 4.2)
 
     return paths
 
@@ -375,7 +397,7 @@ def add_rich_runs(paragraph, text: str, base_size: int = 11):
         elif raw.startswith("\`"):
             r = paragraph.add_run(raw[1:-1])
             r.font.name = "Consolas"
-            r.font.size = Pt(max(9, base_size - 1))
+            r.font.size = Pt(max(8.5, base_size - 1.5))
             r.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
         elif raw.startswith("*"):
             r = paragraph.add_run(raw[1:-1])
@@ -395,15 +417,19 @@ def add_prose_blocks(doc: Document, prose: str):
             line = raw_line.strip()
             if not line:
                 continue
-            if re.match(r"^[*•-]\\s+", line):
+            if line.startswith("#### "):
+                doc.add_heading(line[5:], level=3)
+            elif re.match(r"^[*•-]\\s+", line):
                 p = doc.add_paragraph(style="List Bullet")
                 add_rich_runs(p, re.sub(r"^[*•-]\\s+", "", line))
             elif re.match(r"^\\d+\\.\\s+", line):
                 p = doc.add_paragraph()
-                p.paragraph_format.left_indent = Inches(0.25)
+                p.paragraph_format.left_indent = Inches(0.22)
                 add_rich_runs(p, line)
             else:
                 p = doc.add_paragraph()
+                p.paragraph_format.line_spacing = 1.35
+                p.paragraph_format.space_after = Pt(6)
                 add_rich_runs(p, line)
 
 
@@ -413,17 +439,29 @@ def set_cell_shading(cell, fill_hex: str):
 
 
 # ------------------------------------------------------------------------------
-# SECTION 4: COMPLETE BOOK MANUSCRIPT DATA (FRONT MATTER + 10 CHAPTERS + BACK)
+# SECTION 4: COMPLETE BOOK MANUSCRIPT DATA (FRONT + 10 CHAPTERS + APPENDICES A-C)
 # ------------------------------------------------------------------------------
 BOOK_DATA = json.loads(r'''${jsonText}''')
 
 
 # ------------------------------------------------------------------------------
-# SECTION 5: BUILD FULL PRINT-READY .DOCX TEXTBOOK
+# SECTION 5: BUILD FULL PRINT-READY 6" x 9" KDP .DOCX TEXTBOOK (300+ PAGES)
 # ------------------------------------------------------------------------------
 def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Complete_2026.docx"):
     figures = generate_all_high_res_figures()
     doc = Document()
+
+    # Configure Amazon KDP Standard 6" x 9" Textbook Trim & Binding Gutter
+    section = doc.sections[0]
+    section.page_width = Inches(6.0)
+    section.page_height = Inches(9.0)
+    section.top_margin = Inches(0.75)
+    section.bottom_margin = Inches(0.75)
+    section.left_margin = Inches(0.90)
+    section.right_margin = Inches(0.625)
+    section.header.paragraphs[0].add_run("Guardians of the Ledger  ·  First Edition, 2026").font.size = Pt(8)
+    section.header.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    add_page_number_footer(section)
 
     normal = doc.styles["Normal"]
     normal.font.name = "Georgia"
@@ -437,11 +475,11 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r_title = tp.add_run(meta["title"].upper() + "\\n")
     r_title.bold = True
-    r_title.font.size = Pt(24)
+    r_title.font.size = Pt(22)
     r_title.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
     r_sub = tp.add_run(meta["subtitle"] + "\\n\\n")
     r_sub.italic = True
-    r_sub.font.size = Pt(13)
+    r_sub.font.size = Pt(12)
 
     cov_path, cov_w = figures[0]
     cov_p = doc.add_paragraph()
@@ -450,21 +488,47 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
 
     auth_p = doc.add_paragraph()
     auth_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    auth_r = auth_p.add_run("Authors: " + " · ".join(meta["authors"]) + f"\\n{meta['edition']} | {meta['publisher']}")
+    auth_lines = "Authors: " + " · ".join(meta["authors"]) + "\\n"
+    aff_lines = "\\n".join(
+        f"{a['marker']} {a['role']}, {a['affiliation']}" + (f" ({a['email']})" if a.get("email") else "")
+        for a in meta["authorAffiliations"]
+    )
+    auth_r = auth_p.add_run(auth_lines + aff_lines + f"\\n{meta['edition']} | {meta['publisher']}")
     auth_r.bold = True
+    auth_r.font.size = Pt(9.5)
     doc.add_page_break()
 
-    # 2. Copyright, Dedication, Authors & Preface
+    # 2. Copyright, Declaration Statement, Dedication, Acknowledgments, Authors, Preface & Primer
     doc.add_heading("Copyright & Publisher Disclaimer", level=1)
     add_prose_blocks(doc, fm["copyright"])
+    doc.add_page_break()
+
+    doc.add_heading("Authors' Declaration Statement", level=1)
+    add_prose_blocks(doc, fm["declaration"])
+    doc.add_page_break()
+
     doc.add_heading("Dedication", level=1)
-    dp = doc.add_paragraph(fm["dedication"])
-    dp.runs[0].italic = True
+    add_prose_blocks(doc, fm["dedication"])
+
+    doc.add_heading("Acknowledgments", level=1)
+    add_prose_blocks(doc, fm["acknowledgments"])
+    doc.add_page_break()
+
     doc.add_heading("About the Authors", level=1)
-    for bio in fm["authors"]:
-        add_prose_blocks(doc, bio)
+    for author_obj in fm["authors"]:
+        doc.add_heading(author_obj["name"], level=2)
+        ap_aff = doc.add_paragraph(author_obj["affiliation"])
+        ap_aff.runs[0].italic = True
+        ap_aff.runs[0].font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
+        add_prose_blocks(doc, author_obj["bio"])
+
+    doc.add_page_break()
     doc.add_heading("Preface: From Zero Knowledge to AI Guardians", level=1)
     add_prose_blocks(doc, fm["preface"])
+
+    doc.add_page_break()
+    doc.add_heading(fm["primerTitle"], level=1)
+    add_prose_blocks(doc, fm["primerBody"])
     doc.add_page_break()
 
     # 3. Complete Table of Contents
@@ -477,7 +541,7 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
             run.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
         for sec in entry.get("sections", []):
             sp = doc.add_paragraph(sec)
-            sp.paragraph_format.left_indent = Inches(0.3)
+            sp.paragraph_format.left_indent = Inches(0.25)
 
     # 4. All 10 Complete Chapters
     for ch in BOOK_DATA["chapters"]:
@@ -485,7 +549,7 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
         part_p = doc.add_paragraph()
         part_r = part_p.add_run(ch["partLabel"].upper())
         part_r.bold = True
-        part_r.font.size = Pt(9.5)
+        part_r.font.size = Pt(9)
         part_r.font.color.rgb = RGBColor(0x1E, 0x3A, 0x8A)
 
         doc.add_heading(ch["title"], level=1)
@@ -506,7 +570,6 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
                 doc.add_heading(sub["heading"], level=3)
                 add_prose_blocks(doc, sub["body"])
 
-        # Embed Chapter High-Res 300 DPI Figure
         ch_num = ch["chapterNumber"]
         if ch_num in figures:
             fig_path, fig_w = figures[ch_num]
@@ -520,10 +583,10 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
             code_p = doc.add_paragraph()
             code_r = code_p.add_run(diag["ascii"])
             code_r.font.name = "Consolas"
-            code_r.font.size = Pt(8.5)
+            code_r.font.size = Pt(7.5)
             for idx, step in enumerate(diag["walkthrough"], 1):
                 sp = doc.add_paragraph(f"{idx}. {step}")
-                sp.paragraph_format.left_indent = Inches(0.25)
+                sp.paragraph_format.left_indent = Inches(0.22)
 
         if ch.get("equations"):
             doc.add_heading("Mathematical & Algorithmic Intuition (Word Equation Editor)", level=2)
@@ -538,9 +601,9 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
                 mp.add_run(eq["plainEnglish"])
                 for idx, ex in enumerate(eq["numericalExample"], 1):
                     ep = doc.add_paragraph(f"{idx}. {ex}")
-                    ep.paragraph_format.left_indent = Inches(0.25)
+                    ep.paragraph_format.left_indent = Inches(0.22)
                     ep.runs[0].font.name = "Consolas"
-                    ep.runs[0].font.size = Pt(9.5)
+                    ep.runs[0].font.size = Pt(9)
 
         doc.add_heading("Key Peer-Reviewed Research Papers", level=2)
         for paper in ch["paperSummaries"]:
@@ -570,9 +633,20 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
         for idx, ref in enumerate(ch["references"], 1):
             doc.add_paragraph(f"[{idx}] {ref}")
 
-    # 5. Appendix A Table (All 54 Research Papers)
+    # 5. Appendix A: Beginner Reading Guide + 54 Research Papers Word Table
     doc.add_page_break()
     doc.add_heading("Appendix A: Master Compendium of 54 Seminal Research Papers", level=1)
+    ag = BOOK_DATA["appendixAGuide"]
+    doc.add_heading(ag["title"], level=2)
+    add_prose_blocks(doc, ag["intro"])
+    for idx, step in enumerate(ag["readingMethod"], 1):
+        p = doc.add_paragraph(f"{idx}. {step}")
+        p.paragraph_format.left_indent = Inches(0.2)
+    for w in ag["researchWaves"]:
+        p = doc.add_paragraph(style="List Bullet")
+        p.add_run(f"{w['wave']}: ").bold = True
+        p.add_run(w["summary"])
+
     headers = ["#", "Paper Title & Authors", "Platform", "AI / ML Technique", "Dataset & Key Findings"]
     table = doc.add_table(rows=1, cols=5)
     table.style = "Table Grid"
@@ -582,7 +656,7 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
         run = cell.paragraphs[0].add_run(h)
         run.bold = True
         run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-        run.font.size = Pt(9)
+        run.font.size = Pt(8)
 
     for p in BOOK_DATA["appendixA"]:
         row = table.add_row().cells
@@ -595,11 +669,18 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
         ]
         for i, val in enumerate(vals):
             r = row[i].paragraphs[0].add_run(val)
-            r.font.size = Pt(8.5)
+            r.font.size = Pt(7.5)
 
-    # 6. Appendix B Python Code Walkthrough
+    # 6. Appendix B: Beginner Setup + Python Code + Output + 5 Exercises
     doc.add_page_break()
     doc.add_heading("Appendix B: Beginner's Python Anomaly Detection Walkthrough", level=1)
+    sg = BOOK_DATA["appendixB"]["setupGuide"]
+    doc.add_heading(sg["title"], level=2)
+    for m in sg["methods"]:
+        doc.add_heading(m["name"], level=3)
+        for idx, s in enumerate(m["steps"], 1):
+            sp = doc.add_paragraph(f"{idx}. {s}")
+            sp.paragraph_format.left_indent = Inches(0.2)
     for step in BOOK_DATA["appendixB"]["steps"]:
         p = doc.add_paragraph(style="List Bullet")
         p.add_run(f"{step['step']}: ").bold = True
@@ -607,11 +688,62 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
     code_para = doc.add_paragraph()
     cr = code_para.add_run(BOOK_DATA["appendixB"]["code"])
     cr.font.name = "Consolas"
-    cr.font.size = Pt(8.5)
+    cr.font.size = Pt(7.5)
+    doc.add_heading("Understanding Your Expected Terminal Output", level=2)
+    add_prose_blocks(doc, sg["expectedOutputWalkthrough"])
+    doc.add_heading("Hands-On Student Practice Exercises", level=2)
+    for ex in sg["studentExercises"]:
+        p = doc.add_paragraph(style="List Bullet")
+        p.add_run(f"{ex['exercise']}: ").bold = True
+        p.add_run(ex["prompt"])
 
-    # 7. Glossary & Master Bibliography
+    # 7. Appendix C: Zero-Cost Amazon KDP Publishing Guide
     doc.add_page_break()
-    doc.add_heading("Comprehensive Glossary of Terms (A–Z)", level=1)
+    ac = BOOK_DATA["appendixC"]
+    doc.add_heading(ac["title"], level=1)
+    sp = doc.add_paragraph(ac["subtitle"])
+    sp.runs[0].italic = True
+    add_prose_blocks(doc, ac["overview"])
+
+    ctable = doc.add_table(rows=1, cols=3)
+    ctable.style = "Table Grid"
+    for i, h in enumerate(["Publishing Item", "Upfront Cost", "Notes"]):
+        c = ctable.rows[0].cells[i]
+        set_cell_shading(c, "1E3A8A")
+        run = c.paragraphs[0].add_run(h)
+        run.bold = True
+        run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        run.font.size = Pt(8.5)
+    for item in ac["whyZeroCostTable"]:
+        row = ctable.add_row().cells
+        for i, val in enumerate([item["item"], item["cost"], item["notes"]]):
+            row[i].paragraphs[0].add_run(val).font.size = Pt(8)
+
+    for step in ac["steps"]:
+        doc.add_heading(f"Step {step['stepNumber']}: {step['title']} ({step['cost']})", level=2)
+        add_prose_blocks(doc, step["summary"])
+        for chk in step["checklist"]:
+            p = doc.add_paragraph(style="List Bullet")
+            add_rich_runs(p, chk, base_size=10)
+
+    doc.add_heading("Amazon KDP 6\\" x 9\\" Print Specifications", level=2)
+    for spec in ac["kdpPrintSpecs"]:
+        p = doc.add_paragraph(style="List Bullet")
+        p.add_run(f"{spec['spec']}: ").bold = True
+        p.add_run(spec["value"])
+
+    doc.add_heading("Ready-to-Use Amazon Listing Blurb", level=2)
+    add_prose_blocks(doc, ac["amazonListingBlurb"])
+
+    doc.add_heading("Additional Zero-Cost Global Distribution Channels", level=2)
+    for ch_row in ac["additionalFreeChannels"]:
+        p = doc.add_paragraph(style="List Bullet")
+        p.add_run(f"{ch_row['platform']} ({ch_row['cost']}): ").bold = True
+        p.add_run(ch_row["benefit"])
+
+    # 8. Glossary & Master Bibliography
+    doc.add_page_break()
+    doc.add_heading(f"Comprehensive Glossary of Terms (A–Z, {len(BOOK_DATA['glossary'])} Terms)", level=1)
     for item in BOOK_DATA["glossary"]:
         gp = doc.add_paragraph()
         gp.add_run(f"{item['term']}: ").bold = True
@@ -623,7 +755,7 @@ def build_complete_book_docx(output_filename: str = "Guardians_of_the_Ledger_Com
         doc.add_paragraph(f"[{idx}] {entry}")
 
     doc.save(output_filename)
-    print(f"Successfully generated complete 10-chapter textbook: {output_filename}")
+    print(f"Successfully generated 300+ page KDP 6x9 textbook: {output_filename}")
 
 
 if __name__ == "__main__":

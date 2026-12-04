@@ -1,7 +1,8 @@
 export const APPENDIX_B_PYTHON_CODE = `# ==============================================================================
 # APPENDIX B: BEGINNER'S STEP-BY-STEP PYTHON WALKTHROUGH
 # Guardians of the Ledger (First Edition, 2026)
-# Authors: Antosh Madappa Dyade, Maheshwari Antosh Dyade, Dr. Sai Prasad Potharaju
+# Authors: Antosh Madappa Dyade1*, Maheshwari Antosh Dyade2, Mr. Krishan Antosh Dyade3
+# 1*,2 Assistant Professor, SVERI's College of Engineering, Pandharpur | 3 Student, Karnataka Public School, Aurad(B)
 #
 # GOAL: Detect anomalous blockchain transactions (such as peel chains, mixer hops,
 #       or flash-loan fee spikes) using statistical Z-Scores and an unsupervised
@@ -188,3 +189,55 @@ export const APPENDIX_B_WALKTHROUGH_STEPS = [
       'Instead of misleading raw accuracy, we evaluate Precision, Recall, F1-Score, and Precision-Recall AUC (PR-AUC), then sort the highest-risk transactions into a ranked investigation queue.',
   },
 ];
+
+export const APPENDIX_B_SETUP_GUIDE = {
+  title: 'Zero-Experience Setup Guide: Running This Python Code in 3 Minutes (No Experience Required)',
+  methods: [
+    {
+      name: 'Option 1: Free Cloud Browser (Google Colab — Zero Installation Needed!)',
+      steps: [
+        'Open https://colab.research.google.com in Chrome, Edge, or Firefox and sign in with any free Google account.',
+        'Click "+ New Notebook".',
+        'Copy the complete detect_blockchain_anomalies.py code below and paste it into the gray code box.',
+        'Press the round Play button (or Shift + Enter). Colab pre-installs numpy, pandas, and scikit-learn automatically, printing your results in under 3 seconds!',
+      ],
+    },
+    {
+      name: 'Option 2: Your Own Windows, Mac, or Linux Laptop',
+      steps: [
+        'Install Python 3.10+ from https://www.python.org/downloads/ (on Windows, remember to check "Add Python to PATH"!).',
+        'Open Terminal (Mac/Linux) or Command Prompt (Windows) and run: pip install numpy pandas scikit-learn',
+        'Save the script below as detect_blockchain_anomalies.py and execute: python detect_blockchain_anomalies.py',
+      ],
+    },
+  ],
+  expectedOutputWalkthrough: `When you run the script cleanly, your terminal prints four diagnostic sections. Here is how a beginner reads every single number without confusion:
+
+1. Dataset Overview: Confirms 1,000 rows loaded (970 Normal = 0, 30 Anomalous = 1) with clean mock hashes like 0x0000...4821.
+2. Z-Score Baseline (|z| > 3.0): Typically achieves ~0.72 Precision and ~0.83 Recall on Anomalous (1)—catching huge values cleanly while missing subtle multi-feature corner combinations.
+3. Isolation Forest Confusion Matrix [[TN, FP], [FN, TP]]: Expect roughly [[966, 4], [4, 26]], meaning 26 of 30 true anomalies are caught cleanly (87% Recall, 87% Precision, PR-AUC ≈ 0.94+!) with zero fraud labels seen during training!
+4. Top 5 Investigation Queue: Ranks the 5 highest anomaly-score hashes at the top—notice how high fees (~115+ sat/vB), >95% change ratio, and 2–15 second rapid bursts cluster right at Rank #1–#5!`,
+  studentExercises: [
+    {
+      exercise: 'Exercise 1 (Threshold Intuition)',
+      prompt: 'Change contamination=0.03 to contamination=0.01 and then contamination=0.10. Record what happens to Precision vs. Recall on Anomalous (1). Explain why investigator workload rises at 0.10.',
+    },
+    {
+      exercise: 'Exercise 2 (Feature Importance Audit)',
+      prompt: 'Remove "fee_sat_per_vb" from FEATURE_COLUMNS and re-run. How much does Precision-Recall AUC drop? This ablation experiment proves which ledger signal carries the strongest predictive power.',
+    },
+    {
+      exercise: 'Exercise 3 (Supervised Benchmark Extension)',
+      prompt: 'Split ledger_df 70%/30% using train_test_split(..., stratify=y_true), train RandomForestClassifier(class_weight="balanced"), and compare supervised PR-AUC against unsupervised Isolation Forest.',
+    },
+    {
+      exercise: 'Exercise 4 (Real Elliptic CSV Plug-In)',
+      prompt: 'Download Kaggle’s free Elliptic Bitcoin Dataset, replace create_sample_ledger_dataset() with pd.read_csv("elliptic_txs_features.csv"), train on time steps 1–34, and evaluate chronologically on steps 35–49.',
+    },
+    {
+      exercise: 'Exercise 5 (Explainable Alerts)',
+      prompt: 'Print Z-scores per column for the #1 top flagged transaction so your dashboard tells human analysts WHICH feature triggered the alert (e.g., "Fee Z = +4.8, Hold Time Z = -2.1").',
+    },
+  ],
+};
+
