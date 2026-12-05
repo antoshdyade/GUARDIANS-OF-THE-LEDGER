@@ -50,6 +50,7 @@ export default function App() {
   const exportingDocx = exportingDocxMode !== null;
   const [exportingEpub, setExportingEpub] = useState(false);
   const [exportingGuide, setExportingGuide] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [coverError, setCoverError] = useState(false);
 
   const [copiedMd, setCopiedMd] = useState(false);
@@ -108,6 +109,7 @@ export default function App() {
 
   const handleExportDocx = async (mode: DocxExportMode = 'paperback') => {
     if (exportingDocx) return;
+    setExportError(null);
     setExportingDocxMode(mode);
     try {
       const blob = await generateCompleteBookDocx(mode);
@@ -118,6 +120,9 @@ export default function App() {
             ? 'Guardians_of_the_Ledger_eBook_2026.docx'
             : 'Guardians_of_the_Ledger_KDP_Paperback_2026.docx';
       triggerBlobDownload(filename, blob);
+    } catch (err) {
+      console.error('DOCX export failed:', err);
+      setExportError('Unable to generate the .docx file. Please try again.');
     } finally {
       setExportingDocxMode(null);
     }
@@ -125,10 +130,14 @@ export default function App() {
 
   const handleExportEpub = async () => {
     if (exportingEpub) return;
+    setExportError(null);
     setExportingEpub(true);
     try {
       const blob = await generateCompleteBookEpub();
       triggerBlobDownload('Guardians_of_the_Ledger_Complete_2026.epub', blob);
+    } catch (err) {
+      console.error('EPUB export failed:', err);
+      setExportError('Unable to generate the .epub file. Please try again.');
     } finally {
       setExportingEpub(false);
     }
@@ -136,10 +145,14 @@ export default function App() {
 
   const handleExportGuideDocx = async () => {
     if (exportingGuide) return;
+    setExportError(null);
     setExportingGuide(true);
     try {
       const blob = await generatePublishingGuideDocx();
       triggerBlobDownload('Publishing_and_Upload_Guide_2026.docx', blob);
+    } catch (err) {
+      console.error('Publishing guide export failed:', err);
+      setExportError('Unable to generate the publishing guide .docx file. Please try again.');
     } finally {
       setExportingGuide(false);
     }
@@ -273,6 +286,21 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-6 py-10">
+        {exportError && (
+          <div
+            role="alert"
+            className="mb-6 px-4 py-3 text-xs bg-red-50 border border-red-200 text-red-900 rounded flex items-center justify-between gap-4 no-print"
+          >
+            <span>{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              className="font-medium underline hover:no-underline shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {/* Document Export & Edition Utility Strip (Below Header) */}
         <div className="mb-10 pb-5 border-b border-parchment flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted font-sans">

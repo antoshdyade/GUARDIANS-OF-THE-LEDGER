@@ -49,12 +49,12 @@ async function deflateRaw(bytes: Uint8Array): Promise<Uint8Array | null> {
   if (typeof CompressionStream === 'undefined') return null;
   try {
     const cs = new CompressionStream('deflate-raw');
-    const writer = cs.writable.getWriter();
     const copy = new Uint8Array(bytes.byteLength);
     copy.set(bytes);
-    await writer.write(copy);
-    await writer.close();
-    const out = await new Response(cs.readable).arrayBuffer();
+    // Stream through CompressionStream so readable side drains concurrently
+    // with writes, avoiding backpressure deadlocks on payloads > 64 KB.
+    const compressedStream = new Blob([copy]).stream().pipeThrough(cs);
+    const out = await new Response(compressedStream).arrayBuffer();
     return new Uint8Array(out);
   } catch {
     return null;
@@ -90,11 +90,15 @@ async function createZipBlob(entries: ZipInputEntry[], mimeType = 'application/e
       }
     }
 
+    const isAsciiName = nameBytes.every((b) => b < 0x80);
+    const gpFlag = isAsciiName ? 0 : 0x0800; // Strictly 0 for OCF mimetype & ASCII paths
+    const versionNeeded = method === 0 ? 10 : 20;
+
     const localHeader = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(localHeader.buffer);
     writeU32(lv, 0, 0x04034b50); // Local file header signature
-    writeU16(lv, 4, 20); // Version needed
-    writeU16(lv, 6, 0x0800); // UTF-8 flag
+    writeU16(lv, 4, versionNeeded); // Version needed
+    writeU16(lv, 6, gpFlag);
     writeU16(lv, 8, method);
     writeU16(lv, 10, 0); // Mod time
     writeU16(lv, 12, 0x5421); // Mod date
@@ -109,8 +113,8 @@ async function createZipBlob(entries: ZipInputEntry[], mimeType = 'application/e
     const cv = new DataView(centralHeader.buffer);
     writeU32(cv, 0, 0x02014b50);
     writeU16(cv, 4, 20);
-    writeU16(cv, 6, 20);
-    writeU16(cv, 8, 0x0800);
+    writeU16(cv, 6, versionNeeded);
+    writeU16(cv, 8, gpFlag);
     writeU16(cv, 10, method);
     writeU16(cv, 12, 0);
     writeU16(cv, 14, 0x5421);
@@ -201,8 +205,10 @@ function latexToReadableHtml(latex: string): string {
   }
   out = out.replace(/\\([a-zA-Z]+)/g, (_, cmd) => TEX_SYM[cmd] ?? cmd);
   out = out.replace(/\\([,;:])/g, ' ');
-  out = out.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
-  out = out.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+  for (let pass = 0; pass < 3; pass++) {
+    out = out.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+    out = out.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+  }
   out = out.replace(/_([a-zA-Z0-9])/g, '<sub>$1</sub>');
   out = out.replace(/\^([a-zA-Z0-9])/g, '<sup>$1</sup>');
   out = out.replace(/[{}]/g, '');
@@ -352,11 +358,29 @@ ${bodyContent}
 </html>`;
 }
 
-async function fetchImageBytes(path: string): Promise<Uint8Array | null> {
+function detectImageFormat(bytes: Uint8Array): { ext: 'png' | 'jpg'; mediaType: string } | null {
+  if (bytes.length < 4) return null;
+  // JPEG magic bytes: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return { ext: 'jpg', mediaType: 'image/jpeg' };
+  }
+  // PNG magic bytes: 89 50 4E 47
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return { ext: 'png', mediaType: 'image/png' };
+  }
+  return null;
+}
+
+async function fetchImageBytes(
+  path: string
+): Promise<{ bytes: Uint8Array; ext: 'png' | 'jpg'; mediaType: string } | null> {
   try {
     const res = await fetch(path);
     if (!res.ok) return null;
-    return new Uint8Array(await res.arrayBuffer());
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const fmt = detectImageFormat(bytes);
+    if (!fmt) return null;
+    return { bytes, ...fmt };
   } catch {
     return null;
   }
@@ -429,7 +453,7 @@ ul, ol { margin: 0.4em 0 0.8em 1.4em; padding: 0; }
 .part-label { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.1em; color: #1e3a8a; font-weight: bold; text-align: left; margin-bottom: 0.2em; }
 .chapter-sub { font-style: italic; color: #57534e; text-align: left; margin-bottom: 1.2em; }
 .cover-wrap { text-align: center; margin: 1em 0; page-break-after: always; }
-.cover-wrap img { max-width: 100%; max-height: 90vh; height: auto; }
+.cover-wrap img { max-width: 100%; max-height: 100%; height: auto; }
 .figure-box { text-align: center; margin: 1.1em 0; page-break-inside: avoid; break-inside: avoid; }
 .figure-box img { max-width: 100%; height: auto; border: 1px solid #d6cebe; }
 .caption { text-align: center; font-size: 0.9em; font-style: italic; font-weight: bold; color: #1e3a8a; margin-top: 0.35em; }
@@ -460,23 +484,26 @@ dt { font-weight: bold; color: #1c1917; margin-top: 0.7em; text-align: left; }
   ];
 
   const imageMap = new Map<string, string>(); // original path -> epub relative href
+  const uniqueImagePaths = Array.from(new Set(Object.values(BOOK_IMAGES)));
+  const loadedImages = await Promise.all(
+    uniqueImagePaths.map(async (imgPath) => ({ imgPath, loaded: await fetchImageBytes(imgPath) }))
+  );
   let imgCounter = 1;
-  for (const imgPath of Object.values(BOOK_IMAGES)) {
-    const bytes = await fetchImageBytes(imgPath);
-    if (bytes) {
-      const isCover = imgPath === BOOK_IMAGES.cover;
-      const ext = imgPath.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
-      const relHref = isCover ? `images/cover.${ext}` : `images/fig_${imgCounter++}.${ext}`;
-      const id = isCover ? 'cover-img' : `img_${imgCounter}`;
-      imageMap.set(imgPath, relHref);
-      entries.push({ name: `OEBPS/${relHref}`, data: bytes });
-      manifestItems.push({
-        id,
-        href: relHref,
-        mediaType: ext === 'png' ? 'image/png' : 'image/jpeg',
-        ...(isCover ? { properties: 'cover-image' } : {}),
-      });
-    }
+  for (const { imgPath, loaded } of loadedImages) {
+    if (!loaded) continue;
+    const isCover = imgPath === BOOK_IMAGES.cover;
+    const idx = isCover ? 0 : imgCounter++;
+    const relHref = isCover ? `images/cover.${loaded.ext}` : `images/fig_${idx}.${loaded.ext}`;
+    const id = isCover ? 'cover-img' : `img_${idx}`;
+    imageMap.set(imgPath, relHref);
+    // JPEGs and PNGs are already compressed; store directly for speed & compatibility
+    entries.push({ name: `OEBPS/${relHref}`, data: loaded.bytes, store: true });
+    manifestItems.push({
+      id,
+      href: relHref,
+      mediaType: loaded.mediaType,
+      ...(isCover ? { properties: 'cover-image' } : {}),
+    });
   }
 
   const chartMap = new Map<number, string>();
@@ -486,7 +513,7 @@ dt { font-weight: bold; color: #1c1917; margin-top: 0.7em; text-align: left; }
       const bytes = dataUrlToUint8Array(dataUrl);
       const relHref = `images/chart_ch${spec.chapterNumber}.png`;
       chartMap.set(spec.chapterNumber, relHref);
-      entries.push({ name: `OEBPS/${relHref}`, data: bytes });
+      entries.push({ name: `OEBPS/${relHref}`, data: bytes, store: true });
       manifestItems.push({
         id: `chart_ch${spec.chapterNumber}`,
         href: relHref,
@@ -520,8 +547,8 @@ dt { font-weight: bold; color: #1c1917; margin-top: 0.7em; text-align: left; }
 
   const authorsBioHtml = FRONT_MATTER_EXTENDED.authors
     .map(
-      (a) =>
-        `<h3 id="author-${escapeXml(a.name.slice(0, 12).replace(/[^a-zA-Z0-9]/g, ''))}">${escapeXml(a.name)}</h3>
+      (a, idx) =>
+        `<h3 id="author-${idx + 1}">${escapeXml(a.name)}</h3>
 <p><em>${escapeXml(a.affiliation)}</em></p>
 ${proseToXhtml(a.bio)}`
     )
@@ -936,20 +963,21 @@ ${ncxNavPoints}
     .map((id) => `    <itemref idref="${escapeXml(id)}"/>`)
     .join('\n');
 
+  const coverMetaXml = coverHref ? '\n    <meta name="cover" content="cover-img"/>' : '';
+
   const contentOpf = `<?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0" prefix="dc: http://purl.org/dc/elements/1.1/">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="bookid">urn:uuid:bcecd686-4758-4e4a-ad30-585191e02c8f</dc:identifier>
     <dc:title>${escapeXml(BOOK_META.title)}</dc:title>
     <dc:description>${escapeXml(BOOK_META.subtitle)}</dc:description>
-    <dc:creator id="creator1">Mr. Antosh Madappa Dyade</dc:creator>
-    <dc:creator id="creator2">Mrs. Maheshwari Antosh Dyade</dc:creator>
-    <dc:creator id="creator3">Mr. Krishan Antosh Dyade</dc:creator>
+    <dc:creator>Mr. Antosh Madappa Dyade</dc:creator>
+    <dc:creator>Mrs. Maheshwari Antosh Dyade</dc:creator>
+    <dc:creator>Mr. Krishan Antosh Dyade</dc:creator>
     <dc:publisher>${escapeXml(BOOK_META.publisher)}</dc:publisher>
     <dc:language>en</dc:language>
     <dc:date>2026-01-01</dc:date>
-    <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
-    <meta name="cover" content="cover-img"/>
+    <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>${coverMetaXml}
   </metadata>
   <manifest>
 ${manifestXml}

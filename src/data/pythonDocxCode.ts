@@ -1272,7 +1272,8 @@ def _md_to_html(prose: str) -> str:
                         out.append(f"</{list_mode}>")
                     out.append("<ol>")
                     list_mode = "ol"
-                out.append(f"<li>{_inline_md_html(ln)}</li>")
+                item = re.sub(r"^\\d+\\.\\s+", "", ln)
+                out.append(f"<li>{_inline_md_html(item)}</li>")
             else:
                 if list_mode:
                     out.append(f"</{list_mode}>")
@@ -1284,10 +1285,33 @@ def _md_to_html(prose: str) -> str:
 
 
 def _inline_md_html(text: str) -> str:
-    s = html_mod.escape(text)
-    s = re.sub(r"\\*\\*(.+?)\\*\\*", r"<strong>\\1</strong>", s)
-    s = re.sub(r"\`([^\`]+)\`", r"<code>\\1</code>", s)
-    return s
+    out = []
+    i = 0
+    n = len(text)
+    plain = 0
+    while i < n:
+        if text.startswith("**", i):
+            close = text.find("**", i + 2)
+            if close != -1:
+                if i > plain:
+                    out.append(html_mod.escape(text[plain:i]))
+                out.append(f"<strong>{_inline_md_html(text[i + 2:close])}</strong>")
+                i = close + 2
+                plain = i
+                continue
+        if text[i] == "\`":
+            close = text.find("\`", i + 1)
+            if close != -1:
+                if i > plain:
+                    out.append(html_mod.escape(text[plain:i]))
+                out.append(f"<code>{html_mod.escape(text[i + 1:close])}</code>")
+                i = close + 1
+                plain = i
+                continue
+        i += 1
+    if n > plain:
+        out.append(html_mod.escape(text[plain:n]))
+    return "".join(out)
 
 
 def _wrap_xhtml(title: str, body: str) -> str:
@@ -1332,14 +1356,21 @@ def build_complete_book_epub(
     toc_items = []
     xhtml_files = {}
 
-    cov_path, _ = figures[0]
-    manifest.append('<item id="cover-img" href="images/cover.png" media-type="image/png" properties="cover-image"/>')
-    xhtml_files["cover.xhtml"] = _wrap_xhtml("Cover", '<div class="center"><img src="images/cover.png" alt="Cover" style="max-width:100%;height:auto;"/></div>')
+    img_entries = []
+    has_cover = False
+    if 0 in figures and os.path.exists(figures[0][0]):
+        cov_path, _ = figures[0]
+        has_cover = True
+        img_entries.append(("images/cover.png", cov_path))
+        manifest.append('<item id="cover-img" href="images/cover.png" media-type="image/png" properties="cover-image"/>')
+        xhtml_files["cover.xhtml"] = _wrap_xhtml("Cover", '<div class="center"><img src="images/cover.png" alt="Cover" style="max-width:100%;height:auto;"/></div>')
+    else:
+        xhtml_files["cover.xhtml"] = _wrap_xhtml("Cover", f'<div class="center"><h1>{html_mod.escape(meta["title"])}</h1><p class="center"><em>{html_mod.escape(meta["subtitle"])}</em></p></div>')
     manifest.append('<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>')
     spine.append("cover")
 
     front_body = (
-        f'<div class="center"><h1>{html_mod.escape(meta["title"])}</h1>'
+        f'<div class="center"><h1 id="title-page">{html_mod.escape(meta["title"])}</h1>'
         f'<p class="center"><em>{html_mod.escape(meta["subtitle"])}</em></p>'
         f'<p class="center"><strong>{html_mod.escape(" · ".join(meta["authors"]))}</strong></p></div>'
         f'<h1 id="copyright">Copyright &amp; Publisher Disclaimer</h1>{_md_to_html(fm["copyright"])}'
@@ -1354,7 +1385,6 @@ def build_complete_book_epub(
     spine.extend(["front", "nav"])
     toc_items.append(("toc-front", "Front Matter & Preliminaries", "front-matter.xhtml#copyright", []))
 
-    img_entries = [("images/cover.png", cov_path)]
     for ch in BOOK_DATA["chapters"]:
         cn = ch["chapterNumber"]
         ch_file = f"chapter-{cn:02d}.xhtml"
@@ -1364,10 +1394,10 @@ def build_complete_book_epub(
             anc = f"sec-{s['id']}"
             sub_links.append((f"t-{cn}-{s['id']}", s["heading"], f"{ch_file}#{anc}"))
             subs = "".join(f"<h3>{html_mod.escape(sub['heading'])}</h3>{_md_to_html(sub['body'])}" for sub in s["subsections"])
-            secs_html.append(f'<h2 id="{anc}">{html_mod.escape(s["heading"])}</h2>{subs}')
+            secs_html.append(f'<h2 id="{html_mod.escape(anc, quote=True)}">{html_mod.escape(s["heading"])}</h2>{subs}')
 
         fig_html = ""
-        if cn in figures:
+        if cn in figures and os.path.exists(figures[cn][0]):
             fp, _ = figures[cn]
             rel = f"images/ch{cn}.png"
             img_entries.append((rel, fp))
@@ -1398,7 +1428,7 @@ def build_complete_book_epub(
         f'<tr><td>{p["id"]}</td><td>{html_mod.escape(p["title"])}</td><td>{html_mod.escape(p["platform"])}</td><td>{html_mod.escape(p["technique"])}</td><td>{html_mod.escape(p["keyFindings"])}</td></tr>'
         for p in BOOK_DATA["appendixA"]
     )
-    xhtml_files["appendix-a.xhtml"] = _wrap_xhtml("Appendix A", f'<h1 id="appa">Appendix A: Master Compendium of 54 Research Papers</h1>{_md_to_html(BOOK_DATA["appendixAGuide"]["intro"])}<table><tr><th>#</th><th>Title</th><th>Platform</th><th>Technique</th><th>Findings</th></tr>{app_a_rows}</table>')
+    xhtml_files["appendix-a.xhtml"] = _wrap_xhtml("Appendix A", f'<h1 id="appa">Appendix A: Master Compendium of 54 Research Papers</h1>{_md_to_html(BOOK_DATA["appendixAGuide"]["intro"])}<table><thead><tr><th>#</th><th>Title</th><th>Platform</th><th>Technique</th><th>Findings</th></tr></thead><tbody>{app_a_rows}</tbody></table>')
     manifest.append('<item id="appa" href="appendix-a.xhtml" media-type="application/xhtml+xml"/>')
     spine.append("appa")
     toc_items.append(("toc-appa", "Appendix A: 54 Research Papers", "appendix-a.xhtml#appa", []))
@@ -1429,23 +1459,33 @@ def build_complete_book_epub(
         sub_ol = ""
         sub_ncx = ""
         if subs:
-            sub_ol = "<ol>" + "".join(f'<li><a href="{html_mod.escape(sh)}">{html_mod.escape(sl)}</a></li>' for _, sl, sh in subs) + "</ol>"
+            sub_ol = "<ol>" + "".join(f'<li><a href="{html_mod.escape(sh, quote=True)}">{html_mod.escape(sl)}</a></li>' for _, sl, sh in subs) + "</ol>"
             for sid, sl, sh in subs:
                 s_ord = order
                 order += 1
-                sub_ncx += f'<navPoint id="{sid}" playOrder="{s_ord}"><navLabel><text>{escape(sl)}</text></navLabel><content src="{escape(sh)}"/></navPoint>'
-        nav_li.append(f'<li><a href="{html_mod.escape(href)}">{html_mod.escape(lbl)}</a>{sub_ol}</li>')
-        ncx_pts.append(f'<navPoint id="{tid}" playOrder="{p_ord}"><navLabel><text>{escape(lbl)}</text></navLabel><content src="{escape(href)}"/>{sub_ncx}</navPoint>')
+                sub_ncx += f'<navPoint id="{html_mod.escape(sid, quote=True)}" playOrder="{s_ord}"><navLabel><text>{escape(sl)}</text></navLabel><content src="{html_mod.escape(sh, quote=True)}"/></navPoint>'
+        nav_li.append(f'<li><a href="{html_mod.escape(href, quote=True)}">{html_mod.escape(lbl)}</a>{sub_ol}</li>')
+        ncx_pts.append(f'<navPoint id="{html_mod.escape(tid, quote=True)}" playOrder="{p_ord}"><navLabel><text>{escape(lbl)}</text></navLabel><content src="{html_mod.escape(href, quote=True)}"/>{sub_ncx}</navPoint>')
 
     spine_refs = "".join(f'<itemref idref="{s}"/>' for s in spine)
     manifest_refs = "".join(manifest)
     nav_ol = "".join(nav_li)
     ncx_body = "".join(ncx_pts)
-    xhtml_files["nav.xhtml"] = _wrap_xhtml("Table of Contents", f'<nav epub:type="toc" id="toc"><h1>Table of Contents</h1><ol>{nav_ol}</ol></nav>')
+    cover_meta = '<meta name="cover" content="cover-img"/>' if has_cover else ""
+    nav_body = (
+        f'<nav epub:type="toc" id="toc" role="doc-toc"><h1>Table of Contents</h1><ol>{nav_ol}</ol></nav>'
+        '<nav epub:type="landmarks" id="landmarks" hidden="hidden"><h2>Landmarks</h2><ol>'
+        '<li><a epub:type="cover" href="cover.xhtml">Cover</a></li>'
+        '<li><a epub:type="toc" href="nav.xhtml">Table of Contents</a></li>'
+        '<li><a epub:type="bodymatter" href="chapter-01.xhtml">Start of Text</a></li>'
+        '</ol></nav>'
+    )
+    xhtml_files["nav.xhtml"] = _wrap_xhtml("Table of Contents", nav_body)
     toc_ncx = (
         '<?xml version="1.0" encoding="utf-8"?>'
         '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">'
-        '<head><meta name="dtb:uid" content="urn:uuid:bcecd686-4758-4e4a-ad30-585191e02c8f"/><meta name="dtb:depth" content="2"/></head>'
+        '<head><meta name="dtb:uid" content="urn:uuid:bcecd686-4758-4e4a-ad30-585191e02c8f"/><meta name="dtb:depth" content="2"/>'
+        '<meta name="dtb:totalPageCount" content="0"/><meta name="dtb:maxPageNumber" content="0"/></head>'
         f'<docTitle><text>{escape(meta["title"])}</text></docTitle>'
         f'<navMap>{ncx_body}</navMap></ncx>'
     )
@@ -1461,24 +1501,29 @@ def build_complete_book_epub(
         '<dc:creator>Mr. Krishan Antosh Dyade</dc:creator>'
         '<dc:language>en</dc:language><dc:date>2026-01-01</dc:date>'
         '<meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>'
-        '<meta name="cover" content="cover-img"/>'
+        f'{cover_meta}'
         '</metadata>'
         f'<manifest>{manifest_refs}</manifest>'
         f'<spine toc="ncx">{spine_refs}</spine>'
+        '<guide>'
+        '<reference type="cover" title="Cover" href="cover.xhtml"/>'
+        '<reference type="toc" title="Table of Contents" href="nav.xhtml"/>'
+        '<reference type="text" title="Start of Text" href="chapter-01.xhtml"/>'
+        '</guide>'
         '</package>'
     )
 
     with zipfile.ZipFile(output_filename, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("mimetype", "application/epub+zip", compress_type=zipfile.ZIP_STORED)
-        zf.writestr("META-INF/container.xml", '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/epub+zip"/></rootfiles></container>')
-        zf.writestr("OEBPS/styles.css", css)
-        zf.writestr("OEBPS/toc.ncx", toc_ncx)
-        zf.writestr("OEBPS/content.opf", content_opf)
+        zf.writestr("mimetype", b"application/epub+zip", compress_type=zipfile.ZIP_STORED)
+        zf.writestr("META-INF/container.xml", '<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/epub+zip"/></rootfiles></container>'.encode("utf-8"))
+        zf.writestr("OEBPS/styles.css", css.encode("utf-8"))
+        zf.writestr("OEBPS/toc.ncx", toc_ncx.encode("utf-8"))
+        zf.writestr("OEBPS/content.opf", content_opf.encode("utf-8"))
         for fname, content in xhtml_files.items():
             zf.writestr(f"OEBPS/{fname}", content.encode("utf-8"))
         for rel, disk_path in img_entries:
             if os.path.exists(disk_path):
-                zf.write(disk_path, f"OEBPS/{rel}")
+                zf.write(disk_path, f"OEBPS/{rel}", compress_type=zipfile.ZIP_STORED)
     print(f"Successfully generated submission-ready .EPUB eBook: {output_filename}")
 
 
