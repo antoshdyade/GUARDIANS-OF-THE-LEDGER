@@ -77,8 +77,17 @@ export interface BookChapter {
   references: string[];
 }
 
+export const BOOK_COVERS = {
+  docx: '/src/assets/images/cover_docx_edition_1796512074233.jpg',
+  epub: '/src/assets/images/cover_epub_edition_1796512076916.jpg',
+  paperback: '/src/assets/images/cover_paperback_edition_1796512079642.jpg',
+  hardcover: '/src/assets/images/cover_hardcover_edition_1796512080222.jpg',
+} as const;
+
+export type CoverEditionKey = keyof typeof BOOK_COVERS;
+
 export const BOOK_IMAGES = {
-  cover: '/src/assets/images/book_cover_art_1796317548717.jpg',
+  cover: BOOK_COVERS.docx,
   blockchainBlocks: '/src/assets/images/blockchain_blocks_diagram_1796317550140.jpg',
   merkleUtxo: '/src/assets/images/merkle_utxo_diagram_1796317550080.jpg',
   anomalyGraph: '/src/assets/images/anomaly_graph_network_1796317550069.jpg',

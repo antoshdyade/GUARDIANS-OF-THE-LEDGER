@@ -478,34 +478,79 @@ def populate_custom_toc(toc_anchor_p, entries, ebook_mode: bool = False, tab_pos
 # ------------------------------------------------------------------------------
 # SECTION 2: HIGH-RESOLUTION 300 DPI GRAPHICS SUITE (SIZED FOR 6" x 9" TRIM)
 # ------------------------------------------------------------------------------
+def _render_edition_cover(out_path: str, edition_key: str, width_in: float, height_in: float):
+    palettes = {
+        "docx": ("#08142E", "#DFBE74", "#60A5FA", "#FBF9F5", "ACADEMIC TEXTBOOK EDITION", "FIRST EDITION  ·  2026"),
+        "epub": ("#040917", "#EED089", "#7DD3FC", "#FBF9F5", "DIGITAL EDITION", "FIRST EDITION  ·  2026"),
+        "paperback": ("#0A1622", "#E2BA6B", "#5EEAD4", "#FBF9F5", "PAPERBACK EDITION", "FIRST EDITION  ·  2026"),
+        "hardcover": ("#060911", "#DFB65C", "#B91C1C", "#FDEAA8", "HARDCOVER FIRST EDITION", "COLLECTOR HARDCOVER  ·  2026"),
+    }
+    bg, gold, accent, title_col, badge, kicker = palettes[edition_key]
+    fig, ax = plt.subplots(figsize=(width_in, height_in), dpi=300)
+    fig.subplots_adjust(left=0, right=1, top=1, bottom=0)
+    fig.patch.set_facecolor(bg)
+    ax.set_facecolor(bg)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.axis("off")
+
+    # Outer & inner gold editorial framing
+    ax.add_patch(patches.Rectangle((0.06, 0.045), 0.88, 0.91, fill=False, edgecolor=gold, lw=1.4, alpha=0.65))
+    ax.add_patch(patches.Rectangle((0.075, 0.056), 0.85, 0.888, fill=False, edgecolor=gold, lw=0.6, alpha=0.35))
+
+    # Central blockchain anomaly-shield geometric emblem
+    cx, cy = 0.50, 0.47
+    for r, a in [(0.22, 0.28), (0.175, 0.55), (0.125, 0.35)]:
+        ax.add_patch(patches.Circle((cx, cy), r, fill=False, edgecolor=gold, lw=1.0, alpha=a))
+    angles = np.linspace(0, 2 * np.pi, 6, endpoint=False) + np.pi / 6
+    pts = [(cx + 0.165 * np.cos(t), cy + 0.115 * np.sin(t)) for t in angles]
+    for i in range(6):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % 6]
+        ax.plot([x1, x2], [y1, y2], color=accent, lw=1.3, alpha=0.75)
+        ax.plot([x1, cx], [y1, cy], color=gold, lw=0.8, alpha=0.5)
+        ax.add_patch(patches.RegularPolygon((x1, y1), numVertices=6, radius=0.032, facecolor="#102446", edgecolor=gold, lw=1.2))
+    # Central anomalous node encased in golden shield polygon
+    ax.add_patch(patches.RegularPolygon((cx, cy), numVertices=8, radius=0.056, facecolor=bg, edgecolor=gold, lw=1.9))
+    ax.add_patch(patches.Circle((cx, cy), 0.029, facecolor="#DC2626", edgecolor="#FCA5A5", lw=1.2))
+
+    # Crisp typography hierarchy
+    ax.text(0.5, 0.895, kicker, ha="center", va="center", fontsize=8.5, color=gold, family="monospace", fontweight="bold")
+    ax.plot([0.26, 0.74], [0.872, 0.872], color=gold, lw=0.9, alpha=0.6)
+    ax.text(0.5, 0.812, "GUARDIANS", ha="center", va="center", fontsize=28, fontweight="bold", color=title_col, family="serif")
+    ax.text(0.5, 0.766, "—  of  the  —", ha="center", va="center", fontsize=11.5, style="italic", color=gold, family="serif")
+    ax.text(0.5, 0.712, "LEDGER", ha="center", va="center", fontsize=33, fontweight="bold", color=title_col, family="serif")
+    ax.text(0.5, 0.642, "A Beginner's Guide to Anomalous Transaction\\nDetection in Blockchain Systems",
+            ha="center", va="center", fontsize=10.5, style="italic", color="#DCE6F7", family="serif")
+    ax.plot([0.42, 0.58], [0.606, 0.606], color=accent, lw=1.6, alpha=0.8)
+
+    ax.text(0.5, 0.275, badge, ha="center", va="center", fontsize=7.6, color=gold, family="monospace", fontweight="bold")
+    ax.plot([0.24, 0.76], [0.258, 0.258], color=gold, lw=0.8, alpha=0.55)
+    ax.text(0.5, 0.215, "Mr. Antosh Madappa Dyade", ha="center", va="center", fontsize=11.5, fontweight="bold", color=title_col, family="serif")
+    ax.text(0.5, 0.178, "Mrs. Maheshwari Antosh Dyade", ha="center", va="center", fontsize=11.5, fontweight="bold", color=title_col, family="serif")
+    ax.text(0.5, 0.141, "Mr. Krishan Antosh Dyade", ha="center", va="center", fontsize=11.5, fontweight="bold", color=title_col, family="serif")
+    ax.text(0.5, 0.095, "10 Chapters  ·  54 Research Papers  ·  Python Lab", ha="center", va="center", fontsize=7.2, color="#A8B8D3", family="serif")
+    ax.text(0.5, 0.068, "INDEPENDENT ACADEMIC PRESS", ha="center", va="center", fontsize=7.0, color=gold, family="monospace")
+    plt.savefig(out_path, dpi=300)
+    plt.close()
+
+
 def generate_all_high_res_figures(out_dir: str = "guardians_book_figures"):
     os.makedirs(out_dir, exist_ok=True)
     paths = {}
 
-    # 0. Book Cover Graphic (300 DPI)
-    fig, ax = plt.subplots(figsize=(6, 8), dpi=300)
-    fig.patch.set_facecolor("#1E3A8A")
-    ax.set_facecolor("#1E3A8A")
-    ax.axis("off")
-    rect = patches.FancyBboxPatch((0.08, 0.08), 0.84, 0.84, boxstyle="round,pad=0.02",
-                                  linewidth=2.5, edgecolor="#FBF9F5", facecolor="#172554")
-    ax.add_patch(rect)
-    ax.text(0.5, 0.74, "GUARDIANS OF\\nTHE LEDGER", ha="center", va="center",
-            fontsize=24, fontweight="bold", color="#FBF9F5", family="serif")
-    ax.text(0.5, 0.56, "A Beginner's Guide to Anomalous\\nTransaction Detection in Blockchain Systems",
-            ha="center", va="center", fontsize=11, style="italic", color="#E2E8F0", family="serif")
-    for i, x in enumerate([0.26, 0.50, 0.74]):
-        circ = patches.Circle((x, 0.36), 0.06, facecolor="#3B82F6" if i != 1 else "#991B1B",
-                              edgecolor="#FBF9F5", lw=2)
-        ax.add_patch(circ)
-    ax.plot([0.32, 0.44], [0.36, 0.36], color="#FBF9F5", lw=2)
-    ax.plot([0.56, 0.68], [0.36, 0.36], color="#FBF9F5", lw=2)
-    ax.text(0.5, 0.16, "Mr. Antosh Madappa Dyade1* · Mrs. Maheshwari Antosh Dyade2\\nMr. Krishan Antosh Dyade3 · First Edition 2026",
-            ha="center", va="center", fontsize=8.8, color="#FBF9F5", family="serif")
-    p_cov = os.path.join(out_dir, "cover_artwork.png")
-    plt.savefig(p_cov, dpi=300, bbox_inches="tight")
-    plt.close()
-    paths[0] = (p_cov, 3.2)
+    # 0. Four Distinct 300-DPI Edition Covers (DOCX, EPUB 1600x2560, Paperback, Hardcover)
+    cover_specs = [
+        ("docx", "cover_docx_1800x2700_300dpi.png", 6.0, 9.0, 2.75),
+        ("epub", "cover_epub_1600x2560_300dpi.png", 1600 / 300.0, 2560 / 300.0, 2.75),
+        ("paperback", "cover_paperback_1800x2700_300dpi.png", 6.0, 9.0, 2.75),
+        ("hardcover", "cover_hardcover_1800x2700_300dpi.png", 6.0, 9.0, 2.75),
+    ]
+    for key, fname, w_in, h_in, embed_w in cover_specs:
+        c_path = os.path.join(out_dir, fname)
+        _render_edition_cover(c_path, key, w_in, h_in)
+        paths[f"cover_{key}"] = (c_path, embed_w)
+    paths[0] = paths["cover_docx"]
 
     # Ch 1: Cryptographic Block Chain Linking
     fig, ax = plt.subplots(figsize=(9, 3.8), dpi=300)
@@ -916,7 +961,8 @@ def build_complete_book_docx(
     r_sub.font.name = "Georgia"
     r_sub.font.size = Pt(12)
 
-    cov_path, cov_w = figures[0]
+    cov_key = "cover_hardcover" if is_hardcover else ("cover_paperback" if edition == "paperback" else "cover_docx")
+    cov_path, cov_w = figures.get(cov_key, figures[0])
     cov_p = doc.add_paragraph()
     cov_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     cov_p.add_run().add_picture(cov_path, width=Inches(cov_w))
@@ -1358,8 +1404,9 @@ def build_complete_book_epub(
 
     img_entries = []
     has_cover = False
-    if 0 in figures and os.path.exists(figures[0][0]):
-        cov_path, _ = figures[0]
+    epub_cov_entry = figures.get("cover_epub") or figures.get(0)
+    if epub_cov_entry and os.path.exists(epub_cov_entry[0]):
+        cov_path, _ = epub_cov_entry
         has_cover = True
         img_entries.append(("images/cover.png", cov_path))
         manifest.append('<item id="cover-img" href="images/cover.png" media-type="image/png" properties="cover-image"/>')

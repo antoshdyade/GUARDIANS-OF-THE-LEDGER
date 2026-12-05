@@ -8,11 +8,9 @@ import {
   FileText,
   ChevronDown,
   ChevronUp,
-  BookOpen,
 } from 'lucide-react';
 import { BOOK_META, FRONT_MATTER_EXTENDED, TABLE_OF_CONTENTS } from './data/frontMatter';
 import { ALL_CHAPTERS } from './data/allChapters';
-import { BOOK_IMAGES } from './data/bookTypes';
 import { APPENDIX_A_PAPERS, type ResearchPaperRow } from './data/appendixPapers';
 import { APPENDIX_A_BEGINNER_GUIDE } from './data/appendixABeginnerGuide';
 import {
@@ -37,9 +35,10 @@ import GraphicFigureCard from './components/GraphicFigureCard';
 import GeneratedChartCard from './components/GeneratedChartCard';
 import MathEquationBox from './components/MathEquationBox';
 import RichProse, { renderInlineProse } from './components/RichProse';
+import CoverStudio, { EditionCoverThumb } from './components/CoverStudio';
 import { SYNTHETIC_CHAPTER_CHARTS } from './utils/chapterChartRenderer';
 
-type ViewSection = 'front-matter' | 'chapters' | 'appendix-a' | 'code-section' | 'glossary' | 'publishing';
+type ViewSection = 'front-matter' | 'chapters' | 'covers' | 'appendix-a' | 'code-section' | 'glossary' | 'publishing';
 
 type PlatformFilter = 'All' | ResearchPaperRow['platform'];
 
@@ -51,7 +50,6 @@ export default function App() {
   const [exportingEpub, setExportingEpub] = useState(false);
   const [exportingGuide, setExportingGuide] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [coverError, setCoverError] = useState(false);
 
   const [copiedMd, setCopiedMd] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -217,16 +215,17 @@ export default function App() {
             Guardians of the Ledger
           </button>
 
-          {/* Zone 2: 6 concise single-line text nav links */}
+          {/* Zone 2: concise single-line text nav links */}
           <nav className="hidden md:flex items-center gap-5 text-sm font-medium">
             {(
               [
                 ['front-matter', 'Front Matter'],
-                ['chapters', 'Chapters 1–10'],
+                ['chapters', 'Chapters'],
+                ['covers', 'Covers'],
                 ['appendix-a', 'Papers'],
-                ['code-section', 'Code Section'],
+                ['code-section', 'Code'],
                 ['glossary', 'Glossary'],
-                ['publishing', 'Publish Guide'],
+                ['publishing', 'Publish'],
               ] as [ViewSection, string][]
             ).map(([key, label]) => (
               <button
@@ -263,11 +262,12 @@ export default function App() {
           {(
             [
               ['front-matter', 'Front Matter'],
-              ['chapters', 'Chapters 1–10'],
+              ['chapters', 'Chapters'],
+              ['covers', 'Covers'],
               ['appendix-a', 'Papers'],
-              ['code-section', 'Code Section'],
+              ['code-section', 'Code'],
               ['glossary', 'Glossary'],
-              ['publishing', 'Publish Guide'],
+              ['publishing', 'Publish'],
             ] as [ViewSection, string][]
           ).map(([key, label]) => (
             <button
@@ -391,6 +391,13 @@ export default function App() {
                 >
                   {exportingEpub ? 'Generating .epub…' : 'Download Ready eBook (.epub)'}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('covers')}
+                  className="w-full px-4 py-2 text-xs font-medium bg-paper border border-parchment text-lapis rounded hover:bg-limestone transition-colors whitespace-nowrap"
+                >
+                  Book Covers Studio (4) →
+                </button>
               </div>
             </aside>
 
@@ -400,23 +407,20 @@ export default function App() {
                 id="title-page"
                 className="p-8 border border-parchment bg-limestone/40 rounded-lg grid grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)] gap-8 items-stretch"
               >
-                <div className="flex items-center justify-center bg-paper border border-parchment rounded p-2">
-                  {!coverError ? (
-                    <img
-                      src={BOOK_IMAGES.cover}
-                      alt="Guardians of the Ledger First Edition 2026 Book Cover"
-                      referrerPolicy="no-referrer"
-                      onError={() => setCoverError(true)}
-                      className="w-full h-full object-cover rounded"
-                    />
-                  ) : (
-                    <div className="w-full aspect-[3/4] flex flex-col items-center justify-center gap-2 p-4 text-center bg-limestone rounded">
-                      <BookOpen className="w-8 h-8 text-lapis" />
-                      <span className="font-display font-semibold text-sm text-ink">
-                        {BOOK_META.title}
-                      </span>
-                    </div>
-                  )}
+                <div className="flex flex-col items-center justify-between gap-2.5 bg-paper border border-parchment rounded p-2">
+                  <EditionCoverThumb
+                    edition="docx"
+                    dpi={84}
+                    alt="Guardians of the Ledger First Edition 2026 Book Cover"
+                    className="shadow-md"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('covers')}
+                    className="w-full py-1.5 text-[11px] font-medium text-lapis hover:underline transition-colors no-print whitespace-nowrap"
+                  >
+                    Open Cover Studio (4 Editions) →
+                  </button>
                 </div>
 
                 <div className="flex flex-col justify-between space-y-4 py-2">
@@ -893,6 +897,15 @@ export default function App() {
           </div>
         )}
 
+        {/* VIEW 2B: KDP BOOK COVER STUDIO (4 EDITIONS) */}
+        {activeView === 'covers' && (
+          <CoverStudio
+            onError={setExportError}
+            onExportBookDocx={handleExportDocx}
+            onExportBookEpub={handleExportEpub}
+          />
+        )}
+
         {/* VIEW 3: APPENDIX A (54 RESEARCH PAPERS) */}
         {activeView === 'appendix-a' && (
           <section className="space-y-8">
@@ -1118,6 +1131,13 @@ export default function App() {
                   <Download className="w-3.5 h-3.5" />
                   <span>{exportingEpub ? 'Building .epub…' : 'Download Ready eBook (.epub)'}</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('covers')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-paper border border-parchment text-lapis rounded hover:bg-limestone transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>Download 4 KDP Covers →</span>
+                </button>
               </div>
             </div>
 
@@ -1335,6 +1355,13 @@ export default function App() {
                 >
                   {copiedBlurb ? <Check className="w-3.5 h-3.5 text-forest" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedBlurb ? 'Copied Amazon Description' : 'Copy Amazon Book Description'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTo('covers')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-paper border border-parchment text-lapis rounded hover:bg-limestone transition-colors"
+                >
+                  <span>Download 4 KDP Covers →</span>
                 </button>
               </div>
             </section>

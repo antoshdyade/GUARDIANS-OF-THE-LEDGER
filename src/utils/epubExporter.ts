@@ -1,6 +1,6 @@
 import { BOOK_META, FRONT_MATTER_EXTENDED } from '../data/frontMatter';
 import { ALL_CHAPTERS } from '../data/allChapters';
-import { BOOK_IMAGES } from '../data/bookTypes';
+import { BOOK_COVERS, BOOK_IMAGES } from '../data/bookTypes';
 import { APPENDIX_A_PAPERS } from '../data/appendixPapers';
 import { APPENDIX_A_BEGINNER_GUIDE } from '../data/appendixABeginnerGuide';
 import {
@@ -14,6 +14,7 @@ import {
   dataUrlToUint8Array,
   renderChapterChartToDataUrl,
 } from './chapterChartRenderer';
+import { renderEmbeddedFrontCoverJpeg } from './coverExporter';
 import { isMathExpressionInner } from '../components/RichProse';
 
 // ---------------------------------------------------------------------------
@@ -484,17 +485,43 @@ dt { font-weight: bold; color: #1c1917; margin-top: 0.7em; text-align: left; }
   ];
 
   const imageMap = new Map<string, string>(); // original path -> epub relative href
-  const uniqueImagePaths = Array.from(new Set(Object.values(BOOK_IMAGES)));
-  const loadedImages = await Promise.all(
-    uniqueImagePaths.map(async (imgPath) => ({ imgPath, loaded: await fetchImageBytes(imgPath) }))
+  const chapterImagePaths = Array.from(
+    new Set(Object.values(BOOK_IMAGES).filter((p) => p !== BOOK_IMAGES.cover))
   );
+  const [compositedEpubCover, rawEpubCover, loadedChapterImages] = await Promise.all([
+    renderEmbeddedFrontCoverJpeg('epub'),
+    fetchImageBytes(BOOK_COVERS.epub),
+    Promise.all(chapterImagePaths.map(async (imgPath) => ({ imgPath, loaded: await fetchImageBytes(imgPath) }))),
+  ]);
+
+  // Dedicated 1600x2560 (1:1.6) 300-DPI sRGB EPUB cover stored directly
+  if (compositedEpubCover) {
+    imageMap.set(BOOK_IMAGES.cover, 'images/cover.jpg');
+    entries.push({ name: 'OEBPS/images/cover.jpg', data: compositedEpubCover, store: true });
+    manifestItems.push({
+      id: 'cover-img',
+      href: 'images/cover.jpg',
+      mediaType: 'image/jpeg',
+      properties: 'cover-image',
+    });
+  } else if (rawEpubCover) {
+    const relHref = `images/cover.${rawEpubCover.ext}`;
+    imageMap.set(BOOK_IMAGES.cover, relHref);
+    entries.push({ name: `OEBPS/${relHref}`, data: rawEpubCover.bytes, store: true });
+    manifestItems.push({
+      id: 'cover-img',
+      href: relHref,
+      mediaType: rawEpubCover.mediaType,
+      properties: 'cover-image',
+    });
+  }
+
   let imgCounter = 1;
-  for (const { imgPath, loaded } of loadedImages) {
+  for (const { imgPath, loaded } of loadedChapterImages) {
     if (!loaded) continue;
-    const isCover = imgPath === BOOK_IMAGES.cover;
-    const idx = isCover ? 0 : imgCounter++;
-    const relHref = isCover ? `images/cover.${loaded.ext}` : `images/fig_${idx}.${loaded.ext}`;
-    const id = isCover ? 'cover-img' : `img_${idx}`;
+    const idx = imgCounter++;
+    const relHref = `images/fig_${idx}.${loaded.ext}`;
+    const id = `img_${idx}`;
     imageMap.set(imgPath, relHref);
     // JPEGs and PNGs are already compressed; store directly for speed & compatibility
     entries.push({ name: `OEBPS/${relHref}`, data: loaded.bytes, store: true });
@@ -502,7 +529,6 @@ dt { font-weight: bold; color: #1c1917; margin-top: 0.7em; text-align: left; }
       id,
       href: relHref,
       mediaType: loaded.mediaType,
-      ...(isCover ? { properties: 'cover-image' } : {}),
     });
   }
 

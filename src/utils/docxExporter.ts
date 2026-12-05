@@ -45,7 +45,7 @@ import {
 } from 'docx/math';
 import { BOOK_META, FRONT_MATTER_EXTENDED } from '../data/frontMatter';
 import { ALL_CHAPTERS } from '../data/allChapters';
-import { BOOK_IMAGES, type MathToken } from '../data/bookTypes';
+import { BOOK_COVERS, BOOK_IMAGES, type CoverEditionKey, type MathToken } from '../data/bookTypes';
 import { APPENDIX_A_PAPERS } from '../data/appendixPapers';
 import { APPENDIX_A_BEGINNER_GUIDE } from '../data/appendixABeginnerGuide';
 import {
@@ -59,6 +59,7 @@ import {
   dataUrlToUint8Array,
   renderChapterChartToDataUrl,
 } from './chapterChartRenderer';
+import { renderEmbeddedFrontCoverJpeg } from './coverExporter';
 import { isMathExpressionInner } from '../components/RichProse';
 
 function tokensToMathComponents(tokens: MathToken[]): MathComponent[] {
@@ -489,10 +490,15 @@ export async function generateCompleteBookDocx(mode: DocxExportMode = 'paperback
         : '**Edition Record:** Digital Textbook Edition (First Edition 2026)'
   );
 
-  const imageKeys = Object.values(BOOK_IMAGES);
-  const loadedEntries = await Promise.all(
-    imageKeys.map(async (p) => [p, await fetchImageBytes(p)] as const)
-  );
+  const coverEdition: CoverEditionKey =
+    mode === 'hardcover' ? 'hardcover' : mode === 'paperback' ? 'paperback' : 'docx';
+  const coverPlatePath = BOOK_COVERS[coverEdition];
+
+  const imageKeys = Array.from(new Set([...Object.values(BOOK_IMAGES), coverPlatePath]));
+  const [loadedEntries, compositedCoverBytes] = await Promise.all([
+    Promise.all(imageKeys.map(async (p) => [p, await fetchImageBytes(p)] as const)),
+    renderEmbeddedFrontCoverJpeg(coverEdition),
+  ]);
   const imageCache = new Map<string, Uint8Array | null>(loadedEntries);
 
   const syntheticChartCache = new Map<number, Uint8Array>();
@@ -544,17 +550,17 @@ export async function generateCompleteBookDocx(mode: DocxExportMode = 'paperback
   const bodyChildren: FileChild[] = [];
 
   // 1. COVER & TITLE PAGE (SIZED FOR STRICT 6" x 9" PRINT OR REFLOWABLE EBOOK)
-  const coverBytes = imageCache.get(BOOK_IMAGES.cover);
+  const coverBytes = compositedCoverBytes ?? imageCache.get(coverPlatePath) ?? imageCache.get(BOOK_IMAGES.cover);
   prelimChildren.push(
     new Paragraph({
       heading: HeadingLevel.TITLE,
       alignment: AlignmentType.CENTER,
-      spacing: { before: 180, after: 120 },
+      spacing: { before: 120, after: 100 },
       children: [
         new TextRun({
           text: BOOK_META.title,
           bold: true,
-          size: 48,
+          size: 46,
           font: 'Georgia',
           color: '1E3A8A',
         }),
@@ -563,12 +569,12 @@ export async function generateCompleteBookDocx(mode: DocxExportMode = 'paperback
     new Paragraph({
       style: 'Subtitle',
       alignment: AlignmentType.CENTER,
-      spacing: { after: 220 },
+      spacing: { after: 180 },
       children: [
         new TextRun({
           text: BOOK_META.subtitle,
           italics: true,
-          size: 24,
+          size: 23,
           font: 'Georgia',
           color: '44403C',
         }),
@@ -580,12 +586,12 @@ export async function generateCompleteBookDocx(mode: DocxExportMode = 'paperback
     prelimChildren.push(
       new Paragraph({
         alignment: AlignmentType.CENTER,
-        spacing: { after: 220 },
+        spacing: { after: 180 },
         children: [
           new ImageRun({
             type: 'jpg',
             data: coverBytes,
-            transformation: { width: 280, height: 373 },
+            transformation: { width: 264, height: 396 },
           }),
         ],
       })
